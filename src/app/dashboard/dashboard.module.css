@@ -392,10 +392,27 @@
   border: 1px solid rgba(245, 158, 11, 0.25);
 }
 
+.mobileMenuBtn {
+  display: none;
+  padding: 0.4rem;
+  border: none;
+  min-width: 40px;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+}
+
 /* ── Responsive ── */
 @media (max-width: 900px) {
+  .mobileMenuBtn {
+    display: inline-flex;
+  }
   .sidebar {
     transform: translateX(-100%);
+    transition: transform 0.25s ease;
+  }
+  .sidebarMobileOpen {
+    transform: translateX(0);
   }
   .main {
     margin-left: 0;

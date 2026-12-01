@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sparkles, Lock, Mail, ArrowRight, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Lock, Mail, ArrowRight, ShieldCheck, AlertCircle } from 'lucide-react';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import styles from '../dashboard.module.css';
 
@@ -29,8 +29,8 @@ export default function LoginPage() {
     const targetPassword = passwordInput?.value || password || '';
 
     if (!configured) {
-      // Allow instant access to dashboard preview
-      router.push('/dashboard');
+      setErrorMsg('Authentication service is unavailable. Please configure server authentication environment variables.');
+      setLoading(false);
       return;
     }
 
@@ -49,24 +49,14 @@ export default function LoginPage() {
 
       if (error) {
         if (error.message.toLowerCase().includes('invalid login credentials')) {
-          setErrorMsg('Invalid login credentials. Please verify your password. If you forgot your password, it can be updated in the Supabase Dashboard under Authentication -> Users.');
+          setErrorMsg('Invalid login credentials.');
         } else {
           setErrorMsg(error.message);
         }
       } else if (data.user) {
-        const adminEmail = 'himaamer937@gmail.com';
-        const userEmail = (data.user.email || '').toLowerCase();
-        const isAdmin =
-          data.user.app_metadata?.role === 'admin' ||
-          data.user.user_metadata?.role === 'admin' ||
-          (Boolean(userEmail) && userEmail === adminEmail);
-
-        if (!isAdmin) {
-          setErrorMsg('Access denied: This account is authenticated but lacks administrator privileges.');
-          await supabase.auth.signOut();
-        } else {
-          router.push('/dashboard');
-        }
+        // Server proxy & API guards enforce admin authorization.
+        router.push('/dashboard');
+        router.refresh();
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Login failed';
@@ -144,7 +134,7 @@ export default function LoginPage() {
               lineHeight: 1.5,
             }}
           >
-            <strong>Note:</strong> Supabase environment variables are currently in preview mode. Click <strong>Enter Dashboard</strong> below to inspect all modules. To activate cloud persistence, supply <code>NEXT_PUBLIC_SUPABASE_URL</code> in <code>.env.local</code>.
+            <strong>Unavailable:</strong> Authentication service is currently disabled because required environment variables are missing.
           </div>
         )}
 
@@ -171,7 +161,7 @@ export default function LoginPage() {
 
         <form onSubmit={handleLogin}>
           <div className={styles.formGroup}>
-            <label className={styles.label}>Admin Email</label>
+            <label htmlFor="email" className={styles.label}>Admin Email</label>
             <div style={{ position: 'relative' }}>
               <input
                 id="email"
@@ -180,10 +170,10 @@ export default function LoginPage() {
                 autoComplete="username email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="himaamer937@gmail.com"
+                placeholder="admin@example.com"
                 className={styles.input}
                 style={{ paddingLeft: '2.5rem' }}
-                required={configured}
+                required
               />
               <Mail
                 size={16}
@@ -199,7 +189,7 @@ export default function LoginPage() {
           </div>
 
           <div className={styles.formGroup} style={{ marginBottom: '1.75rem' }}>
-            <label className={styles.label}>Password</label>
+            <label htmlFor="password" className={styles.label}>Password</label>
             <div style={{ position: 'relative' }}>
               <input
                 id="password"
@@ -228,29 +218,14 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !configured}
             className={`${styles.btn} ${styles.btnPrimary}`}
             style={{ width: '100%', padding: '0.8rem', fontSize: '0.9rem', fontWeight: 700 }}
           >
-            {loading ? 'Authenticating...' : configured ? 'Sign In to Dashboard' : 'Enter Dashboard (Preview)'}
+            {loading ? 'Authenticating...' : 'Sign In to Dashboard'}
             <ArrowRight size={16} />
           </button>
         </form>
-
-        <div
-          style={{
-            marginTop: '1.25rem',
-            padding: '0.6rem 0.85rem',
-            background: 'rgba(255, 255, 255, 0.03)',
-            borderRadius: '8px',
-            border: '1px solid rgba(255, 255, 255, 0.06)',
-            fontSize: '0.74rem',
-            color: '#64748b',
-            textAlign: 'center',
-          }}
-        >
-          Registered Administrator: <span style={{ color: '#00D4FF', fontWeight: 600 }}>himaamer937@gmail.com</span>
-        </div>
 
         <div style={{ marginTop: '1.5rem', textAlign: 'center' }}>
           <Link

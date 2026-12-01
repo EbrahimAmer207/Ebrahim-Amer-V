@@ -23,6 +23,20 @@ interface CommandItem {
   action: () => void;
 }
 
+export function getNextCommandIndex(
+  currentIndex: number,
+  key: 'ArrowDown' | 'ArrowUp',
+  totalCount: number
+): number {
+  if (totalCount <= 0) return 0;
+  const safeCurrent = Number.isInteger(currentIndex) && currentIndex >= 0 && currentIndex < totalCount
+    ? currentIndex
+    : 0;
+  return key === 'ArrowDown'
+    ? (safeCurrent + 1) % totalCount
+    : (safeCurrent - 1 + totalCount) % totalCount;
+}
+
 export default function CommandPalette() {
   const { isCommandPaletteOpen, setIsCommandPaletteOpen, toggleTheme, theme } = useApp();
   const [search, setSearch] = useState('');
@@ -120,7 +134,7 @@ export default function CommandPalette() {
     },
     {
       id: 'launch-growtech',
-      title: 'Open Growfet Tech — Digital Services (Live Platform)',
+      title: 'Open Growtech — Digital Services (Live Platform)',
       category: 'Actions',
       icon: <ArrowRight size={18} />,
       action: () => openLink('https://tech.growfet.com/'),
@@ -140,7 +154,7 @@ export default function CommandPalette() {
       title: 'Download Curriculum Vitae (CV)',
       category: 'Actions',
       icon: <FileText size={18} />,
-      action: () => openLink('/Files/Ebrahim_Amer_CV.pdf'),
+      action: () => openLink('/Files/EBRAHIM_ABDELMONEM_CV.pdf'),
     },
     {
       id: 'action-email',
@@ -179,12 +193,14 @@ export default function CommandPalette() {
     if (!isCommandPaletteOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (filteredCommands.length === 0) return;
+
       if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setSelectedIndex((prev) => (prev + 1) % filteredCommands.length);
+        setSelectedIndex((prev) => getNextCommandIndex(prev, 'ArrowDown', filteredCommands.length));
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        setSelectedIndex((prev) => (prev - 1 + filteredCommands.length) % filteredCommands.length);
+        setSelectedIndex((prev) => getNextCommandIndex(prev, 'ArrowUp', filteredCommands.length));
       } else if (e.key === 'Enter') {
         e.preventDefault();
         if (filteredCommands[selectedIndex]) {
@@ -218,17 +234,27 @@ export default function CommandPalette() {
           />
 
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Command Palette"
             initial={{ opacity: 0, y: -40, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -40, scale: 0.95 }}
             transition={{ type: 'spring', damping: 25, stiffness: 350 }}
             className={styles.palette}
+            onKeyDown={(e) => {
+              if (e.key === 'Tab') {
+                e.preventDefault();
+                inputRef.current?.focus();
+              }
+            }}
           >
             <div className={styles.searchWrap}>
               <Search className={styles.searchIcon} size={20} />
               <input
                 ref={inputRef}
                 type="text"
+                aria-label="Search commands"
                 placeholder="Type a command or search..."
                 value={search}
                 onChange={(e) => {
@@ -240,7 +266,7 @@ export default function CommandPalette() {
               <span className={styles.esc}>ESC</span>
             </div>
 
-            <div ref={listRef} className={styles.list}>
+            <div ref={listRef} role="listbox" aria-label="Available commands" className={styles.list}>
               {filteredCommands.length > 0 ? (
                 // Group by category
                 ['Navigation', 'Actions', 'Socials'].map((cat) => {
@@ -248,16 +274,20 @@ export default function CommandPalette() {
                   if (items.length === 0) return null;
 
                   return (
-                    <div key={cat} className={styles.group}>
-                      <div className={styles.groupTitle}>{cat}</div>
+                    <div key={cat} role="group" aria-labelledby={`cmd-group-${cat}`} className={styles.group}>
+                      <div id={`cmd-group-${cat}`} className={styles.groupTitle}>{cat}</div>
                       {items.map((cmd) => {
                         const globalIndex = filteredCommands.indexOf(cmd);
                         const isSelected = globalIndex === selectedIndex;
 
                         return (
-                          <div
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
                             key={cmd.id}
                             className={`${styles.item} ${isSelected ? styles.selected : ''}`}
+                            style={{ width: '100%', textAlign: 'left' }}
                             onClick={cmd.action}
                             onMouseEnter={() => setSelectedIndex(globalIndex)}
                           >
@@ -270,7 +300,7 @@ export default function CommandPalette() {
                                 <ArrowRight size={14} />
                               </motion.span>
                             )}
-                          </div>
+                          </button>
                         );
                       })}
                     </div>

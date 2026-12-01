@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
 import { requireAdminUser } from '@/lib/supabase/auth-guard';
+import { validateMediaDeletePath, validateMediaUpload } from '@/lib/security/validation';
 
 export async function GET() {
   const auth = await requireAdminUser();
-  if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: 401 });
+  if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: auth.status });
 
   // List existing built-in assets as base media library
   const builtInAssets = [
@@ -42,7 +43,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const auth = await requireAdminUser();
-  if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: 401 });
+  if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: auth.status });
 
   try {
     const formData = await req.formData();
@@ -58,13 +59,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: 'File size exceeds maximum 8MB limit' }, { status: 400 });
     }
 
-    // Validate type
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'application/pdf'];
-    if (!allowedTypes.includes(file.type)) {
-      return NextResponse.json(
-        { message: 'Invalid file format. Allowed types: JPG, PNG, WebP, SVG, PDF' },
-        { status: 400 }
-      );
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+
+    // Enforce combined extension allow-list, MIME allow-list, and magic-byte signature verification
+    const mediaCheck = validateMediaUpload(file.name, file.type, buffer);
+    if (!mediaCheck.ok) {
+      return NextResponse.json({ message: mediaCheck.message }, { status: 400 });
     }
 
     const timestamp = Date.now();
@@ -86,8 +87,6 @@ export async function POST(req: NextRequest) {
     }
 
     const supabase = await createClient();
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
 
     // Upload to Supabase Storage
     const { error: uploadError } = await supabase.storage
@@ -140,11 +139,23 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   const auth = await requireAdminUser();
-  if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: 401 });
+  if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: auth.status });
 
   try {
-    const { id, storage_path } = await req.json();
-    if (!id) return NextResponse.json({ message: 'Missing media asset ID' }, { status: 400 });
+    const rawBody = await req.json().catch(() => null);
+    const id = rawBody && typeof rawBody === 'object' ? (rawBody as { id?: unknown }).id : undefined;
+    if (!id || (typeof id !== 'string' && typeof id !== 'number')) {
+      return NextResponse.json({ message: 'Missing media asset ID' }, { status: 400 });
+    }
+
+    const pathValidation = validateMediaDeletePath(
+      (rawBody as { storage_path?: unknown }).storage_path
+    );
+    if (!pathValidation.ok) {
+      return NextResponse.json({ message: pathValidation.message }, { status: 400 });
+    }
+
+    const storagePath = pathValidation.data;
 
     if (!isSupabaseServerConfigured()) {
       return NextResponse.json({ success: true, id });
@@ -152,8 +163,8 @@ export async function DELETE(req: NextRequest) {
 
     const supabase = await createClient();
 
-    if (storage_path && !storage_path.startsWith('local/')) {
-      await supabase.storage.from('portfolio-media').remove([storage_path]);
+    if (storagePath && !storagePath.startsWith('local/')) {
+      await supabase.storage.from('portfolio-media').remove([storagePath]);
     }
 
     await supabase.from('media_assets').delete().eq('id', id);

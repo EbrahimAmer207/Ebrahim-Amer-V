@@ -5,7 +5,7 @@ import { fallbackProjects, fallbackSkills, fallbackExperiences } from '@/lib/sup
 
 export async function GET() {
   const auth = await requireAdminUser();
-  if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: 401 });
+  if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: auth.status });
 
   if (!isSupabaseServerConfigured()) {
     const totalProjects = fallbackProjects.length;

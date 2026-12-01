@@ -67,47 +67,54 @@ export default function Navigation() {
     <>
       <nav className={`${styles.nav} ${scrolled ? styles.scrolled : ''}`}>
         <div className={styles.container}>
-          <div className={styles.logo} onClick={() => scrollTo('home')}>
+          <button type="button" className={styles.logo} onClick={() => scrollTo('home')} aria-label="Ebrahim Amer — Scroll to top">
             <Sparkles size={16} className={styles.logoIcon} />
             <span className={styles.logoText}>EBRAHIM AMER</span>
-          </div>
+          </button>
 
           <ul className={styles.menu}>
             {navItems.map((item) => (
-              <li
-                key={item.id}
-                className={`${styles.menuItem} ${activeSection === item.id ? styles.active : ''}`}
-                onClick={() => scrollTo(item.id)}
-              >
-                {item.label}
-                {activeSection === item.id && (
-                  <span className={styles.indicator} />
-                )}
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className={`${styles.menuItem} ${activeSection === item.id ? styles.active : ''}`}
+                  onClick={() => scrollTo(item.id)}
+                >
+                  {item.label}
+                  {activeSection === item.id && (
+                    <span className={styles.indicator} />
+                  )}
+                </button>
               </li>
             ))}
           </ul>
 
           <div className={styles.actions}>
-            <button 
-              className={styles.cmdBtn} 
+            <button
+              type="button"
+              className={styles.cmdBtn}
               onClick={toggleCommandPalette}
               title="Open Command Palette (Ctrl+K)"
+              aria-label="Open Command Palette"
             >
               <Command size={14} />
               <span>K</span>
             </button>
 
-            <button 
-              className={styles.themeToggle} 
+            <button
+              type="button"
+              className={styles.themeToggle}
               onClick={toggleTheme}
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>
 
             {/* Custom Mobile Menu Trigger */}
-            <button 
-              className={styles.mobileTriggerBtn} 
+            <button
+              type="button"
+              className={styles.mobileTriggerBtn}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               title={mobileMenuOpen ? "Close Navigation Menu" : "Open Navigation Menu"}
               aria-expanded={mobileMenuOpen}

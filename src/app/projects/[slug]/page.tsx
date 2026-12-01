@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getPublicProjects, getPublicProjectBySlug } from '@/lib/supabase/data';
+import { getPortfolioRepository, getSiteUrl } from '@/lib/cms/repository';
 import { Project } from '@/data/projectsData';
 import CaseStudyClient from './CaseStudyClient';
 
@@ -11,7 +11,7 @@ interface PageProps {
 export const revalidate = 60;
 
 export async function generateStaticParams() {
-  const projects = await getPublicProjects();
+  const projects = await getPortfolioRepository().getPublishedProjects();
   return projects.map((project) => ({
     slug: project.slug,
   }));
@@ -19,7 +19,8 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const project = await getPublicProjectBySlug(slug);
+  const project = await getPortfolioRepository().getPublishedProjectBySlug(slug);
+  const siteUrl = getSiteUrl();
 
   if (!project) {
     return {
@@ -31,10 +32,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: `${project.title} | Case Study | Ebrahim Amer`,
     description: project.description,
+    alternates: {
+      canonical: `${siteUrl}/projects/${project.slug}`,
+    },
     openGraph: {
       title: `${project.title} — Case Study by Ebrahim Amer`,
       description: project.description,
-      url: `https://ebrahim-amer.vercel.app/projects/${project.slug}`,
+      url: `${siteUrl}/projects/${project.slug}`,
       type: 'article',
     },
     twitter: {
@@ -47,7 +51,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function CaseStudyPage({ params }: PageProps) {
   const { slug } = await params;
-  const projectRecord = await getPublicProjectBySlug(slug);
+  const projectRecord = await getPortfolioRepository().getPublishedProjectBySlug(slug);
 
   if (!projectRecord) {
     notFound();

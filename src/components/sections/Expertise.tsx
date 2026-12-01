@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import { Card } from '../ui/Card';
 import { Cpu, Globe, Layout, Network, Shield, Zap } from 'lucide-react';

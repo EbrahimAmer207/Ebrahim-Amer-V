@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache';
 
 export async function GET() {
   const auth = await requireAdminUser();
-  if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: 401 });
+  if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: auth.status });
 
   if (!isSupabaseServerConfigured()) {
     return NextResponse.json({ data: fallbackAITools, source: 'fallback' });
@@ -29,7 +29,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const auth = await requireAdminUser();
-  if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: 401 });
+  if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: auth.status });
 
   try {
     const body = await req.json();
@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   const auth = await requireAdminUser();
-  if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: 401 });
+  if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: auth.status });
 
   try {
     const { id } = await req.json();

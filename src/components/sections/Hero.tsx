@@ -4,7 +4,7 @@ import React, { useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { Button } from '../ui/Button';
-import { useMousePosition } from '@/hooks/useMousePosition';
+import btnStyles from '../ui/Button.module.css';
 import { ArrowRight, Sparkles, Download } from 'lucide-react';
 import styles from './Hero.module.css';
 
@@ -28,15 +28,30 @@ export interface HeroProps {
 
 export default function Hero({ content }: HeroProps = {}) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mouse = useMousePosition();
 
-  // Track mouse for radial glow
+  // Update pointer CSS custom properties on animation frames without triggering React re-renders
   useEffect(() => {
-    if (!containerRef.current) return;
-    const { left, top } = containerRef.current.getBoundingClientRect();
-    containerRef.current.style.setProperty('--mouse-x', `${mouse.x - left}px`);
-    containerRef.current.style.setProperty('--mouse-y', `${mouse.y - top}px`);
-  }, [mouse]);
+    const el = containerRef.current;
+    if (!el || typeof window === 'undefined') return;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+
+    let rafId: number | null = null;
+    const handlePointerMove = (e: PointerEvent) => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        const { left, top } = el.getBoundingClientRect();
+        el.style.setProperty('--mouse-x', `${e.clientX - left}px`);
+        el.style.setProperty('--mouse-y', `${e.clientY - top}px`);
+        rafId = null;
+      });
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   const scrollTo = (id: string) => {
     const targetId = id.startsWith('#') ? id.slice(1) : id;
@@ -134,15 +149,14 @@ export default function Hero({ content }: HeroProps = {}) {
               <span>{content?.secondary_cta_label || "Let's Connect"}</span>
               <Sparkles size={14} style={{ marginLeft: '0.4rem', display: 'inline-block', verticalAlign: 'middle', color: 'var(--accent)' }} />
             </Button>
-            <a 
-              href={content?.cv_download_url || '/Files/EBRAHIM_ABDELMONEM_CV.pdf'} 
-              download={content?.cv_download_filename || 'Ebrahim_Amer_CV.pdf'} 
-              style={{ textDecoration: 'none' }}
+            <a
+              href={content?.cv_download_url === '/Files/Ebrahim_Amer_CV.pdf' ? '/Files/EBRAHIM_ABDELMONEM_CV.pdf' : (content?.cv_download_url || '/Files/EBRAHIM_ABDELMONEM_CV.pdf')}
+              download={content?.cv_download_filename || 'Ebrahim_Amer_CV.pdf'}
+              className={`${btnStyles.btn} ${btnStyles.minimal}`}
+              style={{ textDecoration: 'none', minHeight: '44px' }}
             >
-              <Button variant="minimal">
-                <span>Download CV</span>
-                <Download size={14} style={{ marginLeft: '0.3rem', display: 'inline-block', verticalAlign: 'middle' }} />
-              </Button>
+              <span>Download CV</span>
+              <Download size={14} style={{ marginLeft: '0.3rem', display: 'inline-block', verticalAlign: 'middle' }} />
             </a>
           </motion.div>
 

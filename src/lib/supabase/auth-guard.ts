@@ -1,25 +1,42 @@
 import { createClient, isSupabaseServerConfigured } from './server';
-import { User } from '@supabase/supabase-js';
+import type { User } from '@supabase/supabase-js';
 
-export function isUserAdmin(user: User | null): boolean {
+export interface AdminAuthResult {
+  authorized: boolean;
+  status: 200 | 401 | 403 | 503;
+  user: User | null;
+  message?: string;
+}
+
+export function isUserAdmin(
+  user: User | null,
+  configuredAdminEmail = process.env.ADMIN_EMAIL
+): boolean {
   if (!user) return false;
 
-  // 1. Check custom claim role
-  if (user.app_metadata?.role === 'admin' || user.user_metadata?.role === 'admin') {
+  // Trust server-controlled app_metadata only (never user-editable user_metadata).
+  if (user.app_metadata?.role === 'admin') {
     return true;
   }
 
-  // 2. Check admin email against configured admin email or portfolio owner email
-  const adminEmail = (process.env.ADMIN_EMAIL || 'himaamer937@gmail.com').toLowerCase();
-  const userEmail = (user.email || '').toLowerCase();
+  const adminEmail = (configuredAdminEmail || '').trim().toLowerCase();
+  const userEmail = (user.email || '').trim().toLowerCase();
 
-  return Boolean(userEmail && userEmail === adminEmail);
+  return Boolean(adminEmail && userEmail && userEmail === adminEmail);
 }
 
-export async function requireAdminUser(): Promise<{ authorized: boolean; user: User | null; message?: string }> {
+/**
+ * Fail-closed admin verifier for dashboard API handlers.
+ * Rejects unconfigured runtimes (503), unauthenticated requests (401), and non-admins (403).
+ */
+export async function requireAdminUser(): Promise<AdminAuthResult> {
   if (!isSupabaseServerConfigured()) {
-    // If Supabase credentials are not configured yet, permit local preview mode
-    return { authorized: true, user: null };
+    return {
+      authorized: false,
+      status: 503,
+      user: null,
+      message: 'Service unavailable: Admin authentication is not configured.',
+    };
   }
 
   try {
@@ -30,20 +47,26 @@ export async function requireAdminUser(): Promise<{ authorized: boolean; user: U
     } = await supabase.auth.getUser();
 
     if (error || !user) {
-      return { authorized: false, user: null, message: 'Unauthorized: Admin authentication required' };
+      return {
+        authorized: false,
+        status: 401,
+        user: null,
+        message: 'Unauthorized: Admin authentication required.',
+      };
     }
 
     if (!isUserAdmin(user)) {
       return {
         authorized: false,
+        status: 403,
         user,
         message: 'Forbidden: Authenticated user lacks administrator privileges.',
       };
     }
 
-    return { authorized: true, user };
+    return { authorized: true, status: 200, user };
   } catch (err: unknown) {
     const errorMessage = err instanceof Error ? err.message : 'Auth verification error';
-    return { authorized: false, user: null, message: errorMessage };
+    return { authorized: false, status: 401, user: null, message: errorMessage };
   }
 }

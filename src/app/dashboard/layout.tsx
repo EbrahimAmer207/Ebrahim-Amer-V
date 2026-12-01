@@ -111,9 +111,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <header className={styles.topBar}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
             <button
+              type="button"
               onClick={() => setMobileOpen(!mobileOpen)}
-              className={styles.btnSecondary}
-              style={{ display: 'none', padding: '0.4rem', border: 'none' }}
+              className={`${styles.btnSecondary} ${styles.mobileMenuBtn}`}
+              aria-label={mobileOpen ? 'Close dashboard menu' : 'Open dashboard menu'}
+              aria-expanded={mobileOpen}
             >
               {mobileOpen ? <X size={20} /> : <Menu size={20} />}
             </button>

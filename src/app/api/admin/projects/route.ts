@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
 import { requireAdminUser } from '@/lib/supabase/auth-guard';
 import { fallbackProjects } from '@/lib/supabase/data';
+import { isSafePublicUrl, sanitizeSlug } from '@/lib/security/validation';
 import { revalidatePath } from 'next/cache';
 
 export async function GET() {
   const auth = await requireAdminUser();
   if (!auth.authorized) {
-    return NextResponse.json({ message: auth.message }, { status: 401 });
+    return NextResponse.json({ message: auth.message }, { status: auth.status });
   }
 
   if (!isSupabaseServerConfigured()) {
@@ -39,7 +40,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const auth = await requireAdminUser();
   if (!auth.authorized) {
-    return NextResponse.json({ message: auth.message }, { status: 401 });
+    return NextResponse.json({ message: auth.message }, { status: auth.status });
   }
 
   try {
@@ -53,12 +54,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Slug sanitize
-    const cleanSlug = body.slug
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9-]/g, '-')
-      .replace(/-+/g, '-');
+    if (
+      (body.demo_url && !isSafePublicUrl(String(body.demo_url), true)) ||
+      (body.code_url && !isSafePublicUrl(String(body.code_url), true))
+    ) {
+      return NextResponse.json(
+        { message: 'Validation error: demo_url and code_url must use http(s) or relative paths.' },
+        { status: 400 }
+      );
+    }
+
+    const cleanSlug = sanitizeSlug(String(body.slug));
+    if (!cleanSlug) {
+      return NextResponse.json({ message: 'Validation error: invalid project slug.' }, { status: 400 });
+    }
 
     if (!isSupabaseServerConfigured()) {
       return NextResponse.json({

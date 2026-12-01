@@ -4,12 +4,10 @@ import { NextResponse, type NextRequest } from 'next/server';
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Only handle dashboard routes
   if (!pathname.startsWith('/dashboard')) {
     return NextResponse.next();
   }
 
-  // Do not redirect login page or auth callbacks
   if (pathname === '/dashboard/login' || pathname.startsWith('/dashboard/auth')) {
     return NextResponse.next();
   }
@@ -18,9 +16,11 @@ export async function proxy(request: NextRequest) {
   const supabasePublishableKey =
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  // If Supabase is not configured yet, let user view dashboard with configuration notice
+  // Fail closed when Supabase configuration is absent so protected routes are never left open.
   if (!supabaseUrl || !supabasePublishableKey || !supabaseUrl.startsWith('http')) {
-    return NextResponse.next();
+    const loginUrl = new URL('/dashboard/login', request.url);
+    loginUrl.searchParams.set('error', 'auth_unavailable');
+    return NextResponse.redirect(loginUrl);
   }
 
   let response = NextResponse.next({
@@ -52,20 +52,17 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // If unauthenticated, redirect to login
   if (!user) {
     const loginUrl = new URL('/dashboard/login', request.url);
     loginUrl.searchParams.set('redirect', pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  // Verify user is the intended administrator (by custom claim or email)
-  const adminEmail = (process.env.ADMIN_EMAIL || 'himaamer937@gmail.com').toLowerCase();
-  const userEmail = (user.email || '').toLowerCase();
+  const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const userEmail = (user.email || '').trim().toLowerCase();
   const isAdmin =
     user.app_metadata?.role === 'admin' ||
-    user.user_metadata?.role === 'admin' ||
-    (Boolean(userEmail) && userEmail === adminEmail);
+    Boolean(adminEmail && userEmail && userEmail === adminEmail);
 
   if (!isAdmin) {
     const loginUrl = new URL('/dashboard/login', request.url);

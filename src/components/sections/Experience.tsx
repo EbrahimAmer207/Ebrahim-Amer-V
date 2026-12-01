@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import { Card } from '../ui/Card';
 import { Briefcase, GraduationCap, Calendar, ArrowUpRight } from 'lucide-react';
@@ -5,6 +7,16 @@ import { useScrollReveal } from '@/hooks/useScrollReveal';
 import MobileCarousel from '../ui/MobileCarousel';
 import { ExperienceRecord } from '@/lib/supabase/types';
 import styles from './Experience.module.css';
+
+const VERIFIED_LOCAL_FILES = new Set(['/Files/EBRAHIM_ABDELMONEM_CV.pdf']);
+
+function isVerifiedCertUrl(url?: string): url is string {
+  if (!url) return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('https://')) return true;
+  return VERIFIED_LOCAL_FILES.has(trimmed);
+}
 
 export interface ExperienceProps {
   experiences?: ExperienceRecord[];
@@ -118,7 +130,7 @@ export default function Experience({ experiences }: ExperienceProps = {}) {
                         <span className={styles.nodeSub}>{exp.role}</span>
                       </div>
                       <p className={styles.nodeDesc}>{exp.desc}</p>
-                      {exp.certUrl && (
+                      {isVerifiedCertUrl(exp.certUrl) && (
                         <a href={exp.certUrl} target="_blank" rel="noopener noreferrer" className={styles.certLink}>
                           View Certificate <ArrowUpRight size={14} />
                         </a>

@@ -247,7 +247,6 @@ export default function ProjectShowcase({ projects }: ProjectShowcaseProps = {})
             onClick={() => setShowMore(!showMore)}
             className={`${styles.viewMoreBtn} ${showMore ? styles.viewMoreActive : ''}`}
             aria-expanded={showMore}
-            aria-label={showMore ? "عرض أقل - Hide additional projects" : "عرض المزيد - View additional projects"}
           >
             <span className={styles.viewMoreIcon}>
               {showMore ? <ChevronUp size={18} /> : <Layers size={18} />}

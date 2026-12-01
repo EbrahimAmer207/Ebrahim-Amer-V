@@ -136,13 +136,14 @@ export default function MobileCarousel({
         >
           {/* Left Arrow */}
           <button
+            type="button"
             onClick={handlePrev}
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              width: '32px',
-              height: '32px',
+              width: '44px',
+              height: '44px',
               borderRadius: '50%',
               backgroundColor: 'var(--bg-hover)',
               border: '1px solid var(--border-color)',
@@ -156,37 +157,51 @@ export default function MobileCarousel({
             <ChevronLeft size={16} />
           </button>
 
-          {/* Pagination Dots */}
-          <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+          {/* Pagination Dots (visual pill inside >=28px hit target) */}
+          <div style={{ display: 'flex', gap: '0.25rem', alignItems: 'center' }}>
             {childrenArray.map((_, idx) => (
               <button
+                type="button"
                 key={`carousel-dot-${idx}`}
                 onClick={() => setIndex(idx)}
                 style={{
-                  width: idx === validIndex ? '16px' : '5px',
-                  height: '5px',
-                  borderRadius: '100px',
-                  backgroundColor: idx === validIndex ? 'var(--accent)' : 'var(--border-color)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minWidth: '28px',
+                  minHeight: '28px',
+                  background: 'transparent',
                   border: 'none',
                   padding: 0,
                   cursor: 'pointer',
-                  transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
                 }}
                 title={`Go to slide ${idx + 1}`}
                 aria-label={`Go to slide ${idx + 1}`}
-              />
+              >
+                <span
+                  style={{
+                    display: 'block',
+                    width: idx === validIndex ? '16px' : '6px',
+                    height: '6px',
+                    borderRadius: '100px',
+                    backgroundColor: idx === validIndex ? 'var(--accent)' : 'var(--border-color)',
+                    transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+                  }}
+                />
+              </button>
             ))}
           </div>
 
           {/* Right Arrow */}
           <button
+            type="button"
             onClick={handleNext}
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              width: '32px',
-              height: '32px',
+              width: '44px',
+              height: '44px',
               borderRadius: '50%',
               backgroundColor: 'var(--bg-hover)',
               border: '1px solid var(--border-color)',

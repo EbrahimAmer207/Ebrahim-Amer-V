@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
 import { requireAdminUser } from '@/lib/supabase/auth-guard';
 import { fallbackProjects } from '@/lib/supabase/data';
+import { validateProjectPatchPayload } from '@/lib/security/validation';
 import { revalidatePath } from 'next/cache';
 
 interface RouteProps {
@@ -11,7 +12,7 @@ interface RouteProps {
 export async function GET(req: NextRequest, { params }: RouteProps) {
   const auth = await requireAdminUser();
   if (!auth.authorized) {
-    return NextResponse.json({ message: auth.message }, { status: 401 });
+    return NextResponse.json({ message: auth.message }, { status: auth.status });
   }
 
   const { id } = await params;
@@ -44,7 +45,7 @@ export async function GET(req: NextRequest, { params }: RouteProps) {
 export async function DELETE(req: NextRequest, { params }: RouteProps) {
   const auth = await requireAdminUser();
   if (!auth.authorized) {
-    return NextResponse.json({ message: auth.message }, { status: 401 });
+    return NextResponse.json({ message: auth.message }, { status: auth.status });
   }
 
   const { id } = await params;
@@ -91,11 +92,21 @@ export async function DELETE(req: NextRequest, { params }: RouteProps) {
 export async function PATCH(req: NextRequest, { params }: RouteProps) {
   const auth = await requireAdminUser();
   if (!auth.authorized) {
-    return NextResponse.json({ message: auth.message }, { status: 401 });
+    return NextResponse.json({ message: auth.message }, { status: auth.status });
   }
 
   const { id } = await params;
-  const updates = await req.json();
+  const rawBody = await req.json().catch(() => null);
+  const validation = validateProjectPatchPayload(rawBody);
+
+  if (!validation.ok) {
+    return NextResponse.json(
+      { message: validation.message, fields: validation.fields },
+      { status: 400 }
+    );
+  }
+
+  const updates = validation.data;
 
   if (!isSupabaseServerConfigured()) {
     return NextResponse.json({ success: true, id, updates });

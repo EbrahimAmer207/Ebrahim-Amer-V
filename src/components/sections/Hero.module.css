@@ -363,6 +363,16 @@
     gap: 2rem;
     width: 100%;
   }
+
+  .floatBadge {
+    right: 0;
+    top: -10px;
+  }
+
+  .techChip {
+    left: 0;
+    bottom: -10px;
+  }
 }
 
 @media (max-width: 480px) {
