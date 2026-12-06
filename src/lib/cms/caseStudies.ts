@@ -2,7 +2,12 @@ import type { Project, ProjectMetric, ProjectScreenshot } from '@/data/projectsD
 import { isSafePublicUrl } from '@/lib/security/validation';
 import { resolveOptimizedAssetUrl } from '@/lib/cms/imageAssets';
 
-export const PRIMARY_CASE_STUDY_SLUGS = ['growfet', 'rashet-etr', 'growfet-tech'] as const;
+export const PRIMARY_CASE_STUDY_SLUGS = [
+  'growfet',
+  'rashet-etr',
+  'growfet-tech',
+  'ramz-elshrq',
+] as const;
 export type PrimaryCaseStudySlug = (typeof PRIMARY_CASE_STUDY_SLUGS)[number];
 
 export type CaseStudyLayoutVariant =
@@ -63,6 +68,7 @@ const BUNDLED_ASSET_DIMENSIONS: Record<string, { width: number; height: number }
   '/Img/growfet.webp': { width: 1902, height: 870 },
   '/Img/rashet-etr.webp': { width: 1903, height: 867 },
   '/Img/growtech.webp': { width: 1904, height: 872 },
+  '/Img/ramz-elshrq.webp': { width: 1600, height: 837 },
   '/Img/luxe-ecommerce.webp': { width: 1908, height: 866 },
   '/Img/aetheria-estate.webp': { width: 1920, height: 880 },
   '/Img/apex-ecommerce.webp': { width: 1920, height: 863 },
@@ -76,6 +82,7 @@ const DEFAULT_PROJECT_IMAGES: Record<string, ImageDimensions> = {
   growfet: { src: '/Img/growfet.webp', width: 1902, height: 870, hasKnownDimensions: true },
   'rashet-etr': { src: '/Img/rashet-etr.webp', width: 1903, height: 867, hasKnownDimensions: true },
   'growfet-tech': { src: '/Img/growtech.webp', width: 1904, height: 872, hasKnownDimensions: true },
+  'ramz-elshrq': { src: '/Img/ramz-elshrq.webp', width: 1600, height: 837, hasKnownDimensions: true },
   'luxe-ecommerce': { src: '/Img/luxe-ecommerce.webp', width: 1908, height: 866, hasKnownDimensions: true },
   'aetheria-estate': { src: '/Img/aetheria-estate.webp', width: 1920, height: 880, hasKnownDimensions: true },
   'apex-ecommerce': { src: '/Img/apex-ecommerce.webp', width: 1920, height: 863, hasKnownDimensions: true },
@@ -443,6 +450,98 @@ const PRIMARY_PROFILES: Record<PrimaryCaseStudySlug, CaseStudyPresentation> = {
       {
         src: '/Img/growtech.webp',
         caption: 'Growtech digital services homepage featuring brand canvas, Arabic services copy, and direct lead trigger.',
+      },
+    ],
+    nextCaseStudy: {
+      slug: 'ramz-elshrq',
+      title: 'Ramz Elshrq — Veterinary & Equestrian Platform',
+      subtitle: 'Enterprise bilingual RTL/LTR catalog with Feature-Based Architecture and Leaflet GIS',
+    },
+  },
+  'ramz-elshrq': {
+    isPrimaryCommercial: true,
+    variant: 'rtl-editorial',
+    eyebrow: 'COMMERCIAL CASE STUDY · BILINGUAL COMMERCE & GIS',
+    displayTitle: 'Ramz Elshrq — Veterinary & Equestrian Platform',
+    arabicMark: 'رمز الشرق',
+    shortSlugLabel: 'ramz-elshrq',
+    displayUrlLabel: 'ramz-ebrahim.growfet.com',
+    verifiedLiveUrl: 'https://ramz-ebrahim.growfet.com/',
+    verifiedCodeUrl: null,
+    imagePath: '/Img/ramz-elshrq.webp',
+    imageWidth: 1600,
+    imageHeight: 837,
+    imageHasKnownDimensions: true,
+    metaDescription:
+      'Enterprise bilingual RTL/LTR veterinary & equestrian platform in React 18, TypeScript, CSS Logical Properties, Leaflet GIS, and Feature-Based Architecture.',
+    leadSummary:
+      'Production bilingual Arabic/English veterinary and equestrian commerce platform at ramz-ebrahim.growfet.com featuring multi-dimensional catalog filtering, Leaflet GIS branch locators, Feature-Based Architecture (FBA), and automated WhatsApp order dispatch.',
+    productContext:
+      'Ramz Elshrq serves equine owners, veterinary specialists, and regional branch customers discovering specialized veterinary nutrition, supplements, and international partner catalogs across Arabic and English interfaces.',
+    productAudience: 'Veterinary specialists, equestrian facilities, and wholesale/retail buyers',
+    myContribution:
+      'Architected the React 18 + TypeScript + Vite frontend strictly following Feature-Based Architecture (FBA), isolating business logic, custom hooks (useLanguage, useSettings), and REST API services. Implemented instant Arabic (RTL) / English (LTR) switching with CSS Logical Properties and Framer Motion micro-interactions, multi-dimensional product catalog filters (categories, international partners, dosages), Leaflet GIS branch & sales maps, and WhatsApp order routing.',
+    collaborationScope:
+      'Backend REST API endpoints, partner catalogs, and commercial product fulfillment operate separately behind the frontend client.',
+    architectureSpecs: [
+      { label: 'Core Stack', value: 'React 18 + TypeScript' },
+      { label: 'Architecture', value: 'Feature-Based (FBA)' },
+      { label: 'Localization', value: 'RTL / LTR Logical CSS' },
+      { label: 'Mapping Engine', value: 'Leaflet GIS Locator' },
+    ],
+    engineeringChallenges: [
+      'Maintaining zero-layout-shift transitions and typographic balance when toggling live between Arabic RTL and English LTR routes.',
+      'Combining multi-dimensional catalog filtering (categories, dosages, international partners) with instant keyword search.',
+      'Integrating interactive Leaflet GIS branch maps with custom markers and geo-targeted sales routing cleanly on mobile and desktop.',
+    ],
+    implementationDecisions: [
+      'Isolated state hooks (useLanguage, useSettings) and API adapters inside domain feature modules with TypeScript contracts.',
+      'Used CSS Logical Properties and centralized Design Tokens so RTL/LTR mirroring avoids duplicate style overrides.',
+      'Built an interactive Leaflet map view paired with direct WhatsApp order dispatch flows from filtered product detail views.',
+    ],
+    verifiedOutcomes: [
+      'Deployed cleanly in production at https://ramz-ebrahim.growfet.com/ serving Arabic and English customer journeys.',
+      'Delivers multi-dimensional catalog filtering alongside interactive Leaflet GIS branch location lookup.',
+      'Verified responsive RTL hero framing, bilingual switcher, and product search bar on live inspection.',
+    ],
+    techStack: [
+      'React 18',
+      'TypeScript',
+      'Vite',
+      'React Router v6',
+      'Framer Motion',
+      'Leaflet GIS',
+      'Lucide React',
+      'CSS Logical Properties',
+      'Design Tokens',
+      'REST APIs',
+    ],
+    architectureModules: [
+      {
+        step: '01',
+        label: 'Feature-Based Architecture (FBA)',
+        detail: 'Decoupled feature folders separating domain views, reusable hooks (useLanguage, useSettings), and REST API clients.',
+      },
+      {
+        step: '02',
+        label: 'Bilingual RTL / LTR Mirroring',
+        detail: 'CSS Logical Properties paired with localized Arabic/English typography and React Router v6 switching.',
+      },
+      {
+        step: '03',
+        label: 'Multi-Dimensional Product Catalog',
+        detail: 'Filter pipeline across categories, international partners, and dosages connected to WhatsApp order dispatch.',
+      },
+      {
+        step: '04',
+        label: 'Interactive Leaflet GIS Maps',
+        detail: 'Custom-marker branch and sales locator routing visitors directly to regional contact channels.',
+      },
+    ],
+    screenshots: [
+      {
+        src: '/Img/ramz-elshrq.webp',
+        caption: 'Ramz Elshrq production Arabic RTL interface with bilingual switcher, catalog search, and equestrian hero showcase.',
       },
     ],
     nextCaseStudy: {

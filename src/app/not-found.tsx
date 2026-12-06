@@ -4,6 +4,7 @@ import Navigation from '@/components/layout/Navigation';
 import Footer from '@/components/layout/Footer';
 import CommandPaletteLoader from '@/components/ui/CommandPaletteLoader';
 import { getButtonClassName } from '@/components/ui/Button';
+import { SectionRouteLink } from '@/components/navigation/SectionTriggers';
 
 export default function NotFound() {
   return (
@@ -86,10 +87,10 @@ export default function NotFound() {
               <span>Return to Homepage</span>
             </Link>
 
-            <Link href="/#projects" className={getButtonClassName('secondary')}>
+            <SectionRouteLink targetSection="projects" className={getButtonClassName('secondary')}>
               <Compass size={16} aria-hidden="true" />
               <span>Selected Case Studies</span>
-            </Link>
+            </SectionRouteLink>
           </div>
         </section>
       </main>

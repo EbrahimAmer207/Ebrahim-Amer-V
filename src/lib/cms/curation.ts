@@ -9,6 +9,7 @@ export const CURATED_PUBLIC_PROJECT_SLUGS = [
   'growfet',
   'rashet-etr',
   'growfet-tech',
+  'ramz-elshrq',
 ] as const;
 
 export interface DisplayProjectOverride {
@@ -35,6 +36,12 @@ export const CURATED_PROJECT_PRESENTATION: Record<string, DisplayProjectOverride
     displayTitle: 'Growtech — Digital Services Platform',
     displayUrl: 'tech.growfet.com',
     roleLabel: 'Front-End Developer · Custom Design System',
+    repoStatus: 'Private Commercial Codebase',
+  },
+  'ramz-elshrq': {
+    displayTitle: 'Ramz Elshrq — Veterinary & Equestrian Platform',
+    displayUrl: 'ramz-ebrahim.growfet.com',
+    roleLabel: 'Front-End Developer · Bilingual RTL/LTR & Leaflet GIS',
     repoStatus: 'Private Commercial Codebase',
   },
 };

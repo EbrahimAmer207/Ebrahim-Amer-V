@@ -622,11 +622,11 @@ export function validateHeroPayload(rawBody: unknown): ValidationOutcome<HeroPay
   if (!descRes.ok) return descRes;
   const pLabel = readStringField(raw, 'primary_cta_label', { maxLength: 120 });
   if (!pLabel.ok) return pLabel;
-  const pLink = readSafeUrlField(raw, 'primary_cta_link', '#projects', true, 1000, true);
+  const pLink = readSafeUrlField(raw, 'primary_cta_link', 'projects', true, 1000, true);
   if (!pLink.ok) return pLink;
   const sLabel = readStringField(raw, 'secondary_cta_label', { maxLength: 120 });
   if (!sLabel.ok) return sLabel;
-  const sLink = readSafeUrlField(raw, 'secondary_cta_link', '#contact', true, 1000, true);
+  const sLink = readSafeUrlField(raw, 'secondary_cta_link', 'contact', true, 1000, true);
   if (!sLink.ok) return sLink;
   const cvUrl = readSafeUrlField(raw, 'cv_download_url', '/Files/EBRAHIM_ABDELMONEM_CV.pdf', true);
   if (!cvUrl.ok) return cvUrl;

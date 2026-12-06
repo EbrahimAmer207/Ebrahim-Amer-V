@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useApp, resolveSafeFocusTarget } from '@/context/AppContext';
+import { queueSectionScroll, scrollToSectionCleanly as scrollClean } from '@/lib/navigation/sectionScroll';
 import { Search, Compass, Terminal, FileText, Mail, GitBranch, Sun, Moon, ArrowRight } from 'lucide-react';
 import styles from './CommandPalette.module.css';
 
@@ -112,16 +113,11 @@ export default function CommandPalette() {
   const scrollToSection = (id: string) => {
     setIsCommandPaletteOpen(false);
     if (pathname !== '/') {
-      router.push(id === 'home' ? '/' : `/#${id}`);
+      queueSectionScroll(id);
+      router.push('/');
       return;
     }
-    const element = document.getElementById(id);
-    if (element) {
-      const prefersReduced =
-        typeof window !== 'undefined' &&
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      element.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
-    }
+    scrollClean(id);
   };
 
   const openCaseStudy = (slug: string) => {
@@ -199,6 +195,13 @@ export default function CommandPalette() {
       action: () => openCaseStudy('growfet-tech'),
     },
     {
+      id: 'case-ramz',
+      title: 'Case Study: Ramz Elshrq — Veterinary & Equestrian',
+      category: 'Case Studies',
+      icon: <FileText size={18} />,
+      action: () => openCaseStudy('ramz-elshrq'),
+    },
+    {
       id: 'launch-growfet',
       title: 'Open Growfet — EdTech Academy (Live Platform)',
       category: 'Actions',
@@ -218,6 +221,13 @@ export default function CommandPalette() {
       category: 'Actions',
       icon: <ArrowRight size={18} />,
       action: () => openLink('https://tech.growfet.com/'),
+    },
+    {
+      id: 'launch-ramz',
+      title: 'Open Ramz Elshrq — Veterinary & Equestrian (Live Platform)',
+      category: 'Actions',
+      icon: <ArrowRight size={18} />,
+      action: () => openLink('https://ramz-ebrahim.growfet.com/'),
     },
     {
       id: 'action-theme',

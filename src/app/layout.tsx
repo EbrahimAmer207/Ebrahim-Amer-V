@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppProvider } from "@/context/AppContext";
 import PageTransition from "@/components/layout/PageTransition";
+import { SkipToContentButton } from "@/components/navigation/SectionTriggers";
 import { getSiteUrl } from "@/lib/cms/repository";
 import "./globals.css";
 
@@ -94,9 +95,7 @@ export default function RootLayout({
       </head>
       <body className={`${geistSans.className} theme-transition`}>
         <AppProvider>
-          <a href="#main-content" className="skip-to-content">
-            Skip to main content
-          </a>
+          <SkipToContentButton />
           <PageTransition>{children}</PageTransition>
         </AppProvider>
       </body>

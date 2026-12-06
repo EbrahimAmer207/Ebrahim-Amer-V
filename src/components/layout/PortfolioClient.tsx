@@ -8,6 +8,7 @@ import TechnicalExpertise from '@/components/sections/TechnicalExpertise';
 import Contact from '@/components/sections/Contact';
 import Footer from '@/components/layout/Footer';
 import CommandPaletteLoader from '@/components/ui/CommandPaletteLoader';
+import ScrollChoreography from '@/components/motion/ScrollChoreography';
 import {
   ProjectRecord,
   HeroContentRecord,
@@ -40,6 +41,7 @@ export default function PortfolioClient({ initialData }: PortfolioClientProps) {
       <Navigation />
 
       {/* Scrolling Section Stack */}
+      <ScrollChoreography />
       <main id="main-content" tabIndex={-1} style={{ position: 'relative', zIndex: 2 }}>
         <Hero content={initialData.hero} projects={initialData.projects} />
         <ProjectShowcase projects={initialData.projects} />

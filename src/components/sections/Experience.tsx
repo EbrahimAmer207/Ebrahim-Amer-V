@@ -19,12 +19,22 @@ export interface ExperienceProps {
 }
 
 export default function Experience({ experiences }: ExperienceProps = {}) {
+  const dbGrowfetExp = experiences?.find(
+    (e) => e.type === 'experience' && e.title.toLowerCase().includes('growfet')
+  );
+
   const productionExperience = {
     badge: 'Commercial Production Work',
-    title: 'Growfet Commercial Web Platforms',
-    role: 'Front-End Developer (React.js & TypeScript)',
-    date: 'Production Delivery',
-    desc: 'Engineered and deployed three live commercial web platforms (Growfet Academy, Rashet Etr Arabic e-commerce storefront, and Growtech Digital Services) with modular React 19 components, bilingual RTL/LTR routing, SQLite WebAssembly + IndexedDB catalog storage, and custom CSS design tokens.',
+    title: dbGrowfetExp
+      ? `${dbGrowfetExp.title} — ${dbGrowfetExp.role_or_degree}`
+      : 'Growfet — Front-End Developer',
+    role: dbGrowfetExp?.institution
+      ? `React.js, Next.js & TypeScript · ${dbGrowfetExp.institution}`
+      : 'React.js, Next.js & TypeScript · Mansoura, Egypt',
+    date: dbGrowfetExp?.date_range || 'June 2026 – Present',
+    desc:
+      dbGrowfetExp?.description ||
+      'Engineered and shipped four commercial React web platforms (Growfet Academy, Rashet Etr Arabic e-commerce storefront, Growtech Digital Services, and Ramz Elshrq Veterinary & Equestrian platform) using Feature-Based Architecture, bilingual RTL/LTR mirroring, SQLite WebAssembly + IndexedDB catalog storage, Leaflet GIS mapping, and custom CSS design tokens.',
   };
 
   const defaultTraining = [
@@ -50,9 +60,9 @@ export default function Experience({ experiences }: ExperienceProps = {}) {
     {
       badge: 'University Degree',
       title: 'Mansoura University',
-      sub: 'B.Sc. in Computer Science',
-      date: '2022 - 2026 (Expected)',
-      desc: 'Studying algorithms, data structures, object-oriented programming, system design, and relational database systems.',
+      sub: 'B.Sc. in Computer Science & Engineering',
+      date: '2022 - 2026 (Graduated)',
+      desc: 'Studied algorithms, data structures, object-oriented programming, system design, and relational database systems.',
     },
     {
       badge: 'Frontend Specialization',
@@ -63,11 +73,22 @@ export default function Experience({ experiences }: ExperienceProps = {}) {
     },
   ];
 
-  // Filter strictly non-frontend historical diplomas at presentation layer while preserving DB/fallback records.
+  // Filter strictly non-frontend historical diplomas & primary Growfet row (rendered in top lead banner)
   const filteredDbExperiences =
-    experiences && experiences.filter((e) => e.type === 'experience').length > 0
+    experiences &&
+    experiences.filter(
+      (e) =>
+        e.type === 'experience' &&
+        !e.title.toLowerCase().includes('laravel') &&
+        !e.title.toLowerCase().includes('growfet')
+    ).length > 0
       ? experiences
-          .filter((e) => e.type === 'experience' && !e.title.toLowerCase().includes('laravel'))
+          .filter(
+            (e) =>
+              e.type === 'experience' &&
+              !e.title.toLowerCase().includes('laravel') &&
+              !e.title.toLowerCase().includes('growfet')
+          )
           .map((e) => {
             const isDepi = e.title.toLowerCase().includes('depi');
             return {
@@ -92,9 +113,14 @@ export default function Experience({ experiences }: ExperienceProps = {}) {
           .map((e) => ({
             badge: e.type === 'education' ? 'University Degree' : 'Frontend Specialization',
             title: e.title,
-            sub: e.type === 'education' ? e.role_or_degree : e.institution,
-            date: e.date_range,
-            desc: e.description,
+            sub:
+              e.type === 'education' && e.role_or_degree === 'Bachelor of Computer Science'
+                ? 'Bachelor of Computer Science & Engineering'
+                : e.type === 'education'
+                  ? e.role_or_degree
+                  : e.institution,
+            date: e.date_range.replace('(Expected)', '(Graduated)'),
+            desc: e.description.replace(/^Studying /i, 'Studied '),
             certUrl: e.cert_url,
           }))
       : defaultEducation;

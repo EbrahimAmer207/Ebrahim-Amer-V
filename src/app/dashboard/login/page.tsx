@@ -1,36 +1,65 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { Suspense, useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Lock, Mail, ArrowRight, Eye, EyeOff, Sun, Moon } from 'lucide-react';
+import { Lock, Mail, ArrowRight, Eye, EyeOff, Sun, Moon, LogOut } from 'lucide-react';
 import BrandMark from '@/components/ui/BrandMark';
 import { StatusBanner } from '@/components/dashboard/StatusBanner';
 import { useApp } from '@/context/AppContext';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import styles from '../dashboard.module.css';
 
-export default function LoginPage() {
-  const router = useRouter();
+function getSafeDashboardRedirect(rawRedirect: string | null): string {
+  if (!rawRedirect) return '/dashboard';
+  const trimmed = rawRedirect.trim();
+  if (trimmed.startsWith('/dashboard') && !trimmed.startsWith('//') && trimmed !== '/dashboard/login') {
+    return trimmed;
+  }
+  return '/dashboard';
+}
+
+function LoginFormContent() {
+  const searchParams = useSearchParams();
   const { theme, toggleTheme } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [activeSessionEmail, setActiveSessionEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const configured = isSupabaseConfigured();
+  const urlError = searchParams.get('error');
+  const redirectTarget = getSafeDashboardRedirect(searchParams.get('redirect'));
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const err = params.get('error');
-    if (err === 'unauthorized_account') {
-      setErrorMsg('Your signed-in account does not have administrator permissions.');
-    } else if (err === 'auth_unavailable') {
+    if (urlError === 'unauthorized_account') {
+      setErrorMsg(
+        'Signed-in account lacks admin access. Set ADMIN_EMAIL in environment variables or assign app_metadata.role = "admin" in Supabase Auth.'
+      );
+    } else if (urlError === 'auth_unavailable') {
       setErrorMsg('Authentication service environment variables are not configured.');
     }
-  }, []);
+  }, [urlError]);
+
+  useEffect(() => {
+    if (!configured) return;
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user?.email) {
+        setActiveSessionEmail(data.user.email);
+      }
+    });
+  }, [configured]);
+
+  const handleSignOutSession = async () => {
+    if (!configured) return;
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    setActiveSessionEmail(null);
+    setErrorMsg('');
+  };
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -64,13 +93,32 @@ export default function LoginPage() {
 
       if (error) {
         if (error.message.toLowerCase().includes('invalid login credentials')) {
-          setErrorMsg('Invalid login credentials.');
+          setErrorMsg('Invalid email or password. Verify the user exists and is confirmed in Supabase Auth.');
         } else {
           setErrorMsg(error.message);
         }
-      } else if (data.user) {
-        router.push('/dashboard');
-        router.refresh();
+        return;
+      }
+
+      if (data.user) {
+        setActiveSessionEmail(data.user.email || targetEmail);
+        // Verify server-side admin authorization & cookie persistence before full navigation
+        const verifyRes = await fetch('/api/admin/stats', { cache: 'no-store' });
+        if (verifyRes.ok) {
+          window.location.assign(redirectTarget);
+          return;
+        }
+        if (verifyRes.status === 403) {
+          setErrorMsg(
+            `Signed in as ${data.user.email || targetEmail}, but server denied admin access (403). Add ADMIN_EMAIL=${data.user.email || targetEmail} to .env.local (and Vercel env vars) or grant app_metadata.role = "admin".`
+          );
+          return;
+        }
+        if (verifyRes.status === 401) {
+          setErrorMsg('Session signed in, but auth cookies were rejected by the server. Check browser cookies and retry.');
+          return;
+        }
+        setErrorMsg('Authentication service is currently unavailable on the server (503).');
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Login failed';
@@ -148,6 +196,37 @@ export default function LoginPage() {
         )}
 
         {errorMsg && <StatusBanner type="error" text={errorMsg} onDismiss={() => setErrorMsg('')} />}
+
+        {activeSessionEmail && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.6rem',
+              padding: '0.65rem 0.85rem',
+              marginBottom: '1rem',
+              borderRadius: 'var(--radius-sm)',
+              border: '1px solid var(--border-default)',
+              background: 'var(--surface-subtle)',
+              fontSize: '0.78rem',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              Active session: <strong style={{ color: 'var(--text-primary)' }}>{activeSessionEmail}</strong>
+            </span>
+            <button
+              type="button"
+              onClick={handleSignOutSession}
+              className={`${styles.btn} ${styles.btnSecondary}`}
+              style={{ padding: '0.35rem 0.65rem', minHeight: '32px', fontSize: '0.74rem', flexShrink: 0 }}
+            >
+              <LogOut size={13} aria-hidden="true" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        )}
 
         <form onSubmit={handleLogin}>
           <div className={styles.formGroup}>
@@ -243,5 +322,13 @@ export default function LoginPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginFormContent />
+    </Suspense>
   );
 }

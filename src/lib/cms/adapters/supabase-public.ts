@@ -98,9 +98,14 @@ async function querySingleWithFallback<T>(table: string, fallback: T): Promise<T
   }
 }
 
-const getPublishedProjectsCached = cache((): Promise<ProjectRecord[]> =>
-  queryListWithFallback<ProjectRecord>('projects', 'is_published', fallbackProjects)
-);
+const getPublishedProjectsCached = cache(async (): Promise<ProjectRecord[]> => {
+  const dbRows = await queryListWithFallback<ProjectRecord>('projects', 'is_published', fallbackProjects);
+  const existingSlugs = new Set(dbRows.map((p) => p.slug));
+  const missingVerifiedProjects = fallbackProjects.filter(
+    (p) => p.is_published !== false && !existingSlugs.has(p.slug)
+  );
+  return missingVerifiedProjects.length > 0 ? [...dbRows, ...missingVerifiedProjects] : dbRows;
+});
 
 const getPublishedProjectBySlugCached = cache(
   async (slug: string): Promise<ProjectRecord | null> => {

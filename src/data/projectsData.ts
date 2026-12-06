@@ -185,6 +185,56 @@ export const projectsData: Project[] = [
       },
     ],
   },
+  {
+    slug: 'ramz-elshrq',
+    title: 'Ramz Elshrq — Veterinary & Equestrian Platform',
+    brandNameArabic: 'رمز الشرق',
+    category: 'Veterinary & Equestrian Commerce',
+    demoUrl: 'https://ramz-ebrahim.growfet.com/',
+    codeUrl: '',
+    isPrivateCode: true,
+    description: 'An enterprise bilingual RTL/LTR veterinary and equestrian platform featuring multi-dimensional catalog filtering, Leaflet GIS branch locators, and automated WhatsApp order dispatch.',
+    longDescription: 'Ramz Elshrq (رمز الشرق) is a bilingual Arabic/English veterinary and equestrian commerce platform engineered with React 18, TypeScript, Vite, and Feature-Based Architecture (FBA). It combines multi-dimensional filtering (categories, international partners, dosages), Leaflet GIS interactive branch & sales locators, CSS Logical Properties for RTL/LTR parity, and Framer Motion interactions.',
+    tech: [
+      'React 18',
+      'TypeScript',
+      'Vite',
+      'React Router v6',
+      'Framer Motion',
+      'Leaflet GIS',
+      'CSS Logical Properties',
+      'Design Tokens',
+      'REST APIs',
+    ],
+    metrics: [
+      { label: 'Core Stack', value: 'React 18 + TypeScript' },
+      { label: 'Architecture', value: 'Feature-Based (FBA)' },
+      { label: 'Localization', value: 'Bilingual RTL / LTR' },
+      { label: 'Spatial UI', value: 'Leaflet GIS Locator' },
+    ],
+    story: {
+      problem: 'Veterinary specialists and equestrian buyers needed a fast bilingual catalog able to filter products by category, dosage, and international partner while locating regional branches and routing inquiries directly to sales teams.',
+      solution: 'Enforced strict Feature-Based Architecture (FBA) isolating business logic, custom hooks (useLanguage, useSettings), and API services; paired CSS Logical Properties with React Router v6 for zero-layout-shift RTL/LTR switching and Leaflet GIS interactive branch maps.',
+      result: 'Delivered a production bilingual platform at ramz-ebrahim.growfet.com supporting instant locale mirroring, multi-dimensional product discovery, interactive GIS branch routing, and streamlined WhatsApp order dispatch.',
+    },
+    challenges: [
+      'Maintaining zero-layout-shift transitions between Arabic (RTL) and English (LTR) layouts across navigation, forms, and catalog grids.',
+      'Combining category, dosage, and international partner filters seamlessly inside a responsive client catalog.',
+      'Integrating interactive Leaflet GIS maps with custom markers and geo-targeted branch routing cleanly in React 18 + TypeScript.',
+    ],
+    outcomes: [
+      'Architected an enterprise bilingual RTL/LTR platform (Arabic/English) with localized typography and zero-layout-shift routing.',
+      'Engineered an advanced product catalog with multi-dimensional filtering, search, and automated WhatsApp order dispatch.',
+      'Implemented an interactive GIS branch & sales locator using Leaflet maps, custom markers, and geo-targeted contact routing.',
+      'Enforced Feature-Based Architecture (FBA) separating custom hooks (useLanguage, useSettings) and REST API services cleanly.',
+    ],
+    screenshots: [
+      {
+        src: '/Img/ramz-elshrq.webp',
+        caption: 'Ramz Elshrq Arabic RTL homepage showcasing equestrian nutrition and veterinary product categories.',
+      },
+    ],
+  },
 
   // ── Additional Engineering Builds (View More) ───────────────────────────
   {

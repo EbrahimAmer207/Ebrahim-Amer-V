@@ -3,58 +3,33 @@ import Image from 'next/image';
 import { ArrowRight, Download, Mail } from 'lucide-react';
 import BrandMark from '@/components/ui/BrandMark';
 import { getButtonClassName } from '@/components/ui/Button';
-import {
-  CURATED_PROJECT_PRESENTATION,
-  filterCuratedPublicProjects,
-} from '@/lib/cms/curation';
 import { resolveOptimizedAssetUrl } from '@/lib/cms/imageAssets';
-import { fallbackProjects } from '@/lib/supabase/fallback';
+import { resolveSectionTarget } from '@/lib/navigation/sectionScroll';
+import { SectionScrollButton } from '@/components/navigation/SectionTriggers';
 import type { ProjectRecord } from '@/lib/supabase/types';
 import HeroChoreography from './HeroChoreography';
-import HeroShowcaseSwitcher, { type HeroFeaturedPlate } from './HeroShowcaseSwitcher';
 import HeroStageTilt from './HeroStageTilt';
 import styles from './Hero.module.css';
 
-function toSectionHref(link?: string, fallbackId = 'projects'): string {
-  const clean = link?.trim() || fallbackId;
-  if (clean.startsWith('#') || clean.startsWith('/') || clean.startsWith('http')) {
-    return clean;
+function renderHeroCta(
+  link: string | undefined,
+  fallbackId: string,
+  className: string,
+  children: React.ReactNode
+) {
+  const target = resolveSectionTarget(link, fallbackId);
+  if (target.isSection) {
+    return (
+      <SectionScrollButton targetId={target.id} className={className}>
+        {children}
+      </SectionScrollButton>
+    );
   }
-  return `#${clean}`;
-}
-
-function getShortProjectTitle(slug: string, fallbackTitle: string): string {
-  if (slug === 'growfet') return 'Growfet';
-  if (slug === 'rashet-etr') return 'Rashet Etr';
-  if (slug === 'growfet-tech') return 'Growtech';
-  return fallbackTitle.split('—')[0]?.trim() || fallbackTitle;
-}
-
-function buildFeaturedPlates(projects?: ProjectRecord[]): HeroFeaturedPlate[] {
-  const sourcePool = projects && projects.length > 0 ? projects : fallbackProjects;
-  const curated = filterCuratedPublicProjects(sourcePool);
-  const resolvedList = curated.length > 0 ? curated : filterCuratedPublicProjects(fallbackProjects);
-
-  return resolvedList.map((project) => {
-    const override = CURATED_PROJECT_PRESENTATION[project.slug];
-    const displayTitle = override?.displayTitle || project.title;
-    const shortTitle = getShortProjectTitle(project.slug, displayTitle);
-    const domain = override?.displayUrl || project.demo_url || `projects/${project.slug}`;
-    const techSummary =
-      Array.isArray(project.tech) && project.tech.length > 0
-        ? project.tech.slice(0, 2).join(' · ')
-        : project.category;
-
-    return {
-      slug: project.slug,
-      shortTitle,
-      displayTitle,
-      domain,
-      subtitle: `${domain} · ${techSummary}`,
-      image: resolveOptimizedAssetUrl(project.screenshots?.[0]?.src, '/Img/growfet.webp'),
-      href: `/projects/${project.slug}`,
-    };
-  });
+  return (
+    <a href={target.href} className={className}>
+      {children}
+    </a>
+  );
 }
 
 export interface HeroProps {
@@ -77,16 +52,23 @@ export interface HeroProps {
 }
 
 export default function Hero({ content, projects }: HeroProps = {}) {
+  const projectCount = projects && projects.length > 0 ? `${projects.length}+` : '10+';
   const defaultProofItems = [
-    { value: '3', label: 'Production Platforms' },
-    { value: 'EN / AR', label: 'RTL & LTR Interfaces' },
+    { value: projectCount, label: 'Projects Built' },
+    { value: '4+', label: 'Production Platforms' },
     { value: '2026', label: 'CS Graduation' },
   ];
 
-  const proofItems =
+  const rawProofItems =
     content?.proof_metrics && content.proof_metrics.length > 0
       ? content.proof_metrics
       : defaultProofItems;
+
+  const proofItems = rawProofItems.map((item) =>
+    item.label.toLowerCase().includes('project') && projects && projects.length >= 10
+      ? { ...item, value: projectCount }
+      : item
+  );
 
   const line1Text = content?.title_line_1 || 'Building Digital';
   const line2Text = content?.title_line_2 || 'Experiences That';
@@ -99,7 +81,6 @@ export default function Hero({ content, projects }: HeroProps = {}) {
       : content?.cv_download_url || '/Files/EBRAHIM_ABDELMONEM_CV.pdf';
 
   const profileSrc = resolveOptimizedAssetUrl(content?.profile_image_url, '/Img/profile.webp');
-  const featuredPlates = buildFeaturedPlates(projects);
 
   return (
     <HeroChoreography id="home" className={styles.hero}>
@@ -171,23 +152,27 @@ export default function Hero({ content, projects }: HeroProps = {}) {
           </p>
 
           <div className={styles.actions} data-hero-actions data-hero-animate>
-            <a
-              href={toSectionHref(content?.primary_cta_link, 'projects')}
-              className={getButtonClassName('primary', styles.primaryAction)}
-            >
-              <span>{content?.primary_cta_label || 'View Selected Work'}</span>
-              <ArrowRight size={16} aria-hidden="true" />
-            </a>
-            <a
-              href={toSectionHref(content?.secondary_cta_link, 'contact')}
-              className={getButtonClassName('secondary', styles.secondaryAction)}
-            >
-              <span>{content?.secondary_cta_label || "Let's Connect"}</span>
-              <Mail size={15} aria-hidden="true" />
-            </a>
+            {renderHeroCta(
+              content?.primary_cta_link,
+              'projects',
+              getButtonClassName('primary', styles.primaryAction),
+              <>
+                <span>{content?.primary_cta_label || 'View Selected Work'}</span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </>
+            )}
+            {renderHeroCta(
+              content?.secondary_cta_link,
+              'contact',
+              getButtonClassName('secondary', styles.secondaryAction),
+              <>
+                <span>{content?.secondary_cta_label || "Let's Connect"}</span>
+                <Mail size={15} aria-hidden="true" />
+              </>
+            )}
             <a
               href={cvHref}
-              download={content?.cv_download_filename || 'Ebrahim_Amer_CV.pdf'}
+              download={content?.cv_download_filename || 'EBRAHIM_ABDELMONEM_CV.pdf'}
               className={getButtonClassName('minimal', `${styles.cvLink} ${styles.secondaryAction}`)}
             >
               <Download size={15} aria-hidden="true" />
@@ -196,16 +181,22 @@ export default function Hero({ content, projects }: HeroProps = {}) {
           </div>
 
           <dl className={styles.proofs}>
-            {proofItems.map((item) => (
+            {proofItems.map((item, idx) => (
               <div key={item.label} className={styles.proofCard} data-hero-proof data-hero-animate>
+                <div className={styles.proofMeta} aria-hidden="true">
+                  <span className={styles.proofIndex}>{String(idx + 1).padStart(2, '0')}</span>
+                  <span className={styles.proofAccentTick} />
+                </div>
+                <dd className={styles.proofVal} data-hero-proof-val={item.value}>
+                  {item.value}
+                </dd>
                 <dt className={styles.proofLabel}>{item.label}</dt>
-                <dd className={styles.proofVal}>{item.value}</dd>
               </div>
             ))}
           </dl>
         </div>
 
-        {/* ── SECONDARY COLUMN: Interactive Portrait Stage & Production Switcher ── */}
+        {/* ── SECONDARY COLUMN: Interactive Portrait Stage ── */}
         <div className={styles.visualColumn}>
           <HeroStageTilt className={styles.perspectiveStage}>
             <div className={styles.rigAssembly}>
@@ -288,10 +279,6 @@ export default function Hero({ content, projects }: HeroProps = {}) {
               </figure>
             </div>
           </HeroStageTilt>
-
-          <div data-hero-dock data-hero-animate>
-            <HeroShowcaseSwitcher plates={featuredPlates} />
-          </div>
         </div>
       </div>
     </HeroChoreography>

@@ -306,11 +306,11 @@ a:hover > .actionArrow {
   font-family: var(--font-mono);
 }
 
-/* ── Supporting 2-Column Pair Grid ── */
+/* ── Supporting 3-Column Production Grid ── */
 .pairGrid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-8);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
 }
 
 .projectCard {
@@ -680,12 +680,15 @@ a:hover > .actionArrow {
   .archiveGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .pairGrid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 960px) {
   .headerSplit,
-  .flagshipCard,
-  .pairGrid {
+  .flagshipCard {
     grid-template-columns: 1fr;
   }
 }

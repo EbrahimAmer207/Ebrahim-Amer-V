@@ -20,9 +20,9 @@ export const fallbackHero: HeroContentRecord = {
   description:
     'Front-End Developer specializing in React.js, Next.js, TypeScript, modular UI architecture, bilingual RTL/LTR interfaces, and web performance optimization.',
   primary_cta_label: 'View Selected Work',
-  primary_cta_link: '#projects',
+  primary_cta_link: 'projects',
   secondary_cta_label: "Let's Connect",
-  secondary_cta_link: '#contact',
+  secondary_cta_link: 'contact',
   cv_download_url: '/Files/EBRAHIM_ABDELMONEM_CV.pdf',
   cv_download_filename: 'Ebrahim_Amer_CV.pdf',
   profile_image_url: '/Img/profile.webp',
@@ -38,7 +38,7 @@ export const fallbackAbout: AboutContentRecord = {
   tag: '02 / ENGINEERING APPROACH',
   title: 'How I Engineer Frontend Systems.',
   paragraph_1:
-    "I'm Ebrahim Abdelmonem Amer, a Computer Science student at Mansoura University (graduating in 2026) focused on frontend architecture, React, Next.js, and TypeScript.",
+    "I'm Ebrahim Abdelmonem Amer, a Computer Science & Engineering graduate from Mansoura University (Class of 2026) focused on frontend architecture, React, Next.js, and TypeScript.",
   paragraph_2:
     'In production work for Growfet platforms, my focus stays on readable component boundaries, dual-language RTL/LTR usability, fast initial paint, and zero visual bloat.',
   focus_blocks: [
@@ -189,11 +189,11 @@ export const fallbackExperiences: ExperienceRecord[] = [
     id: 'edu-1',
     type: 'education',
     title: 'Mansoura University',
-    role_or_degree: 'Bachelor of Computer Science',
+    role_or_degree: 'Bachelor of Computer Science and Engineering',
     institution: 'Faculty of Computers and Information',
-    date_range: '2022 - 2026 (Expected)',
+    date_range: '2022 - 2026 (Graduated)',
     description:
-      'Studying core algorithms, data structures, object-oriented programming (OOP), system design, and database systems.',
+      'Studied core algorithms, data structures, object-oriented programming (OOP), system design, and database systems.',
     cert_url: '',
     display_order: 3,
     is_visible: true,

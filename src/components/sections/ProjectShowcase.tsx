@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowUpRight, ExternalLink, Lock } from 'lucide-react';
 import ScrollReveal from '@/components/motion/ScrollReveal';
+import { SectionScrollButton } from '@/components/navigation/SectionTriggers';
 import { getButtonClassName } from '../ui/Button';
 import type { Project } from '@/data/projectsData';
 import type { ProjectRecord } from '@/lib/supabase/types';
@@ -86,18 +87,18 @@ export default function ProjectShowcase({ projects = [] }: ProjectShowcaseProps)
               <span className={styles.eyebrowCode}>01 / SELECTED WORK</span>
             </div>
             {archiveCatalogItems.length > 0 && (
-              <a href="#project-archive" className={styles.jumpCatalogLink}>
+              <SectionScrollButton targetId="project-archive" className={styles.jumpCatalogLink}>
                 <span>Browse All {totalPortfolioCount} Projects</span>
                 <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
+              </SectionScrollButton>
             )}
           </div>
           <div className={styles.headerSplit}>
             <h2 className={styles.title}>Production Web Platforms.</h2>
             <p className={styles.subtitle}>
-              Three commercial React applications actively deployed in production—focused on
-              bilingual RTL/LTR routing, modular component architecture, client-side SQLite WASM
-              persistence, and accessible custom design tokens.
+              Four commercial React applications actively deployed in production—focused on
+              bilingual RTL/LTR routing, modular Feature-Based Architecture, client-side SQLite WASM
+              persistence, Leaflet GIS mapping, and accessible design tokens.
             </p>
           </div>
         </ScrollReveal>
@@ -191,7 +192,7 @@ export default function ProjectShowcase({ projects = [] }: ProjectShowcaseProps)
           </div>
         </ScrollReveal>
 
-        {/* Supporting Production Pair (Rashet Etr + Growtech) */}
+        {/* Supporting Production Trio (Rashet Etr + Growtech + Ramz Elshrq) */}
         {secondaryProjects.length > 0 && (
           <div className={styles.pairGrid}>
             {secondaryProjects.map((project, idx) => {

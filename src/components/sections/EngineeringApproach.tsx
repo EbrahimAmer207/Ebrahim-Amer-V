@@ -57,8 +57,9 @@ export default function EngineeringApproach({ content }: EngineeringApproachProp
               </h2>
 
               <p className={styles.paragraph}>
-                {content?.paragraph_1 ||
-                  "I'm Ebrahim Abdelmonem Amer, a Computer Science student at Mansoura University (graduating in 2026) focused on frontend architecture, React, Next.js, and TypeScript."}
+                {(content?.paragraph_1 ||
+                  "I'm Ebrahim Abdelmonem Amer, a Computer Science & Engineering graduate from Mansoura University (Class of 2026) focused on frontend architecture, React, Next.js, and TypeScript.")
+                  .replace('a Computer Science student at Mansoura University (graduating in 2026)', 'a Computer Science & Engineering graduate from Mansoura University (Class of 2026)')}
               </p>
 
               <p className={styles.paragraph}>

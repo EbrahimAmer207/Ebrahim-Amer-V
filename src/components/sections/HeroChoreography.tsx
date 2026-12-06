@@ -70,7 +70,7 @@ export default function HeroChoreography({
         const desc = section.querySelector('[data-hero-desc]');
         const actions = section.querySelector('[data-hero-actions]');
         const proofs = section.querySelectorAll('[data-hero-proof]');
-        const dock = section.querySelector('[data-hero-dock]');
+        const proofValues = section.querySelectorAll<HTMLElement>('[data-hero-proof-val]');
 
         const splits: SplitText[] = [];
         const split1 = line1
@@ -118,6 +118,7 @@ export default function HeroChoreography({
         const tl = gsap.timeline({
           defaults: { ease: 'power3.out' },
         });
+        let pointerCleanup: (() => void) | undefined;
 
         if (conditions.isMobile) {
           /* ── Dedicated Mobile Choreography: Snappy Readability First (~0.92s) ── */
@@ -182,9 +183,9 @@ export default function HeroChoreography({
           if (proofs.length) {
             tl.fromTo(
               proofs,
-              { opacity: 0, y: 10 },
-              { opacity: 1, y: 0, duration: 0.36, stagger: 0.045 },
-              0.48
+              { opacity: 0, y: 16, scale: 0.96 },
+              { opacity: 1, y: 0, scale: 1, duration: 0.44, stagger: 0.06, ease: 'back.out(1.25)' },
+              0.46
             );
           }
 
@@ -207,10 +208,6 @@ export default function HeroChoreography({
 
           if (photoMeta) {
             tl.fromTo(photoMeta, { opacity: 0 }, { opacity: 1, duration: 0.36 }, 0.52);
-          }
-
-          if (dock) {
-            tl.fromTo(dock, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.44 }, 0.56);
           }
         } else {
           /* ── Desktop & Tablet: 4-Stage Overlapping Cinema Entrance ── */
@@ -370,13 +367,10 @@ export default function HeroChoreography({
           if (proofs.length) {
             tl.fromTo(
               proofs,
-              { opacity: 0, y: 14 },
-              { opacity: 1, y: 0, duration: 0.48, stagger: 0.065 },
-              0.86
+              { opacity: 0, y: 20, scale: 0.95 },
+              { opacity: 1, y: 0, scale: 1, duration: 0.56, stagger: 0.08, ease: 'back.out(1.25)' },
+              0.82
             );
-          }
-          if (dock) {
-            tl.fromTo(dock, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.56 }, 0.82);
           }
 
           // Desktop fine-pointer micro-parallax for typography depth & atmosphere spotlight
@@ -413,15 +407,49 @@ export default function HeroChoreography({
             section.addEventListener('pointermove', onPointerMove, { passive: true });
             section.addEventListener('pointerleave', onPointerLeave);
 
-            return () => {
+            pointerCleanup = () => {
               section.removeEventListener('pointermove', onPointerMove);
               section.removeEventListener('pointerleave', onPointerLeave);
-              splits.forEach((s) => s.revert());
             };
           }
         }
 
+        // Numeric counter roll-up on proof values across desktop & mobile (preserves suffixes like '+')
+        proofValues.forEach((node, idx) => {
+          const raw = (node.dataset.heroProofVal || node.textContent || '').trim();
+          const match = raw.match(/^(\d+)(.*)$/);
+          if (!match) return;
+          const targetNum = Number.parseInt(match[1], 10);
+          const suffix = match[2] || '';
+          if (!Number.isFinite(targetNum) || targetNum <= 0) return;
+
+          const startNum = targetNum >= 1900 ? targetNum - 12 : 0;
+          const counter = { val: startNum };
+          node.textContent = `${startNum}${suffix}`;
+          tl.to(
+            counter,
+            {
+              val: targetNum,
+              duration: 0.82,
+              ease: 'power2.out',
+              onUpdate: () => {
+                node.textContent = `${Math.round(counter.val)}${suffix}`;
+              },
+              onComplete: () => {
+                node.textContent = raw;
+              },
+            },
+            (conditions.isMobile ? 0.5 : 0.86) + idx * 0.07
+          );
+        });
+
         return () => {
+          pointerCleanup?.();
+          proofValues.forEach((node) => {
+            if (node.dataset.heroProofVal) {
+              node.textContent = node.dataset.heroProofVal;
+            }
+          });
           splits.forEach((s) => s.revert());
         };
       }

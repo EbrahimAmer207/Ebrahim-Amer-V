@@ -14,7 +14,7 @@ const useIsomorphicLayoutEffect =
 export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(
   options: ScrollRevealOptions = {}
 ) {
-  const { threshold = 0.04, rootMargin = '0px 0px 48px 0px', once = true } = options;
+  const { threshold = 0.06, rootMargin = '0px 0px -48px 0px', once = true } = options;
   const ref = useRef<T>(null);
   const [isVisible, setIsVisible] = useState(false);
   const [isMotionReady, setIsMotionReady] = useState(false);
@@ -36,7 +36,7 @@ export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(
     }
 
     const rect = el.getBoundingClientRect();
-    if (rect.top <= window.innerHeight + 64) {
+    if (rect.top <= window.innerHeight * 0.94 || rect.bottom <= 0) {
       setIsVisible(true);
       setIsMotionReady(false);
       return;
@@ -68,7 +68,7 @@ export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(
 
     const handleViewportCheck = () => {
       const currentRect = el.getBoundingClientRect();
-      if (currentRect.top <= window.innerHeight + 64) {
+      if (currentRect.top <= window.innerHeight * 0.95 || currentRect.bottom <= 0) {
         triggerReveal();
       }
     };
@@ -79,7 +79,11 @@ export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight + 64) {
+        if (
+          entry.isIntersecting ||
+          entry.boundingClientRect.top <= window.innerHeight * 0.95 ||
+          entry.boundingClientRect.bottom <= 0
+        ) {
           triggerReveal();
         } else if (!once) {
           setIsVisible(false);

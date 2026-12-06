@@ -20,6 +20,7 @@ import Navigation from '@/components/layout/Navigation';
 import Footer from '@/components/layout/Footer';
 import CommandPaletteLoader from '@/components/ui/CommandPaletteLoader';
 import { getButtonClassName } from '@/components/ui/Button';
+import { SectionRouteLink } from '@/components/navigation/SectionTriggers';
 import styles from './CaseStudy.module.css';
 
 interface CaseStudyClientProps {
@@ -140,10 +141,10 @@ export default function CaseStudyClient({ project, presentation }: CaseStudyClie
           {/* Top Route Breadcrumb & Host Context */}
           <nav aria-label="Breadcrumb" className={styles.breadcrumbNav}>
             <div className={styles.breadcrumbTrail}>
-              <Link href="/#projects" className={styles.breadcrumbBack}>
+              <SectionRouteLink targetSection="projects" className={styles.breadcrumbBack}>
                 <ArrowLeft size={14} aria-hidden="true" />
                 <span>Back to Selected Work</span>
-              </Link>
+              </SectionRouteLink>
               <span className={styles.breadcrumbSep} aria-hidden="true">
                 /
               </span>

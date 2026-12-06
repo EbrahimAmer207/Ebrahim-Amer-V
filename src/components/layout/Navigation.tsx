@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useApp, resolveSafeFocusTarget } from '@/context/AppContext';
 import { Sun, Moon, Command } from 'lucide-react';
 import BrandMark from '@/components/ui/BrandMark';
+import { queueSectionScroll, scrollToSectionCleanly } from '@/lib/navigation/sectionScroll';
 import styles from './Navigation.module.css';
 
 const DynamicMobileNavigation = dynamic(() => import('./MobileNavigation'), {
@@ -87,16 +88,11 @@ export default function Navigation() {
 
   const scrollTo = (id: string) => {
     if (!isHomePage) {
-      router.push(id === 'home' ? '/' : `/#${id}`);
+      queueSectionScroll(id);
+      router.push('/');
       return;
     }
-    const el = document.getElementById(id);
-    if (el) {
-      const prefersReduced =
-        typeof window !== 'undefined' &&
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      el.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
-    }
+    scrollToSectionCleanly(id);
   };
 
   const navItems = [

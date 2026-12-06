@@ -11,6 +11,7 @@ const OPTIMIZED_PUBLIC_ASSET_MAP: Record<string, string> = {
   '/Img/image copy.png': '/Img/growfet.webp',
   '/Img/image.png': '/Img/rashet-etr.webp',
   '/Img/image copy 2.png': '/Img/growtech.webp',
+  '/Img/ramz-elshrq.png': '/Img/ramz-elshrq.webp',
   '/Img/luxe-ecommerce.png': '/Img/luxe-ecommerce.webp',
   '/Img/4.png': '/Img/aetheria-estate.webp',
   '/Img/fake.png': '/Img/apex-ecommerce.webp',
