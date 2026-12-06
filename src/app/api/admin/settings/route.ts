@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
 import { requireAdminUser } from '@/lib/supabase/auth-guard';
 import { fallbackSiteSettings } from '@/lib/supabase/data';
+import { validateSettingsPayload } from '@/lib/security/validation';
 import { revalidatePath } from 'next/cache';
 
 export async function GET() {
@@ -23,27 +24,36 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAdminUser();
+  const auth = await requireAdminUser({ write: true });
   if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: auth.status });
 
   try {
-    const body = await req.json();
+    const rawBody = await req.json().catch(() => null);
+    const validation = validateSettingsPayload(rawBody);
+    if (!validation.ok) {
+      return NextResponse.json(
+        { message: validation.message, fields: validation.fields },
+        { status: 400 }
+      );
+    }
+
+    const input = validation.data;
 
     if (!isSupabaseServerConfigured()) {
-      return NextResponse.json({ data: body, source: 'preview' });
+      return NextResponse.json({ data: input, source: 'preview' });
     }
 
     const supabase = await createClient();
     const { data: existing } = await supabase.from('site_settings').select('id').limit(1).maybeSingle();
 
     const payload = {
-      email: body.email,
-      phone: body.phone,
-      location: body.location,
-      linkedin_url: body.linkedin_url,
-      github_url: body.github_url,
-      site_title: body.site_title,
-      meta_description: body.meta_description,
+      email: input.email,
+      phone: input.phone,
+      location: input.location,
+      linkedin_url: input.linkedin_url,
+      github_url: input.github_url,
+      site_title: input.site_title,
+      meta_description: input.meta_description,
       updated_at: new Date().toISOString(),
     };
 

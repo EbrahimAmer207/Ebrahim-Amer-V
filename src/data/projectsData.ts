@@ -12,6 +12,8 @@ export interface ProjectStory {
 export interface ProjectScreenshot {
   src: string;
   caption: string;
+  width?: number;
+  height?: number;
 }
 
 export interface Project {

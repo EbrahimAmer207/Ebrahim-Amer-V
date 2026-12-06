@@ -1,14 +1,14 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useApp } from '@/context/AppContext';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useApp, resolveSafeFocusTarget } from '@/context/AppContext';
 import { Search, Compass, Terminal, FileText, Mail, GitBranch, Sun, Moon, ArrowRight } from 'lucide-react';
 import styles from './CommandPalette.module.css';
 
 // Inline LinkedIn icon
 const LinkedinIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
     <rect width="4" height="12" x="2" y="9" />
     <circle cx="4" cy="4" r="2" />
@@ -18,7 +18,7 @@ const LinkedinIcon = () => (
 interface CommandItem {
   id: string;
   title: string;
-  category: 'Navigation' | 'Actions' | 'Socials';
+  category: 'Navigation' | 'Case Studies' | 'Actions' | 'Socials';
   icon: React.ReactNode;
   action: () => void;
 }
@@ -38,29 +38,95 @@ export function getNextCommandIndex(
 }
 
 export default function CommandPalette() {
-  const { isCommandPaletteOpen, setIsCommandPaletteOpen, toggleTheme, theme } = useApp();
+  const {
+    isCommandPaletteOpen,
+    setIsCommandPaletteOpen,
+    toggleTheme,
+    theme,
+    acknowledgeCommandPaletteLock,
+    handoffReturnFocusRef,
+  } = useApp();
+  const pathname = usePathname();
+  const router = useRouter();
   const [search, setSearch] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [isDialogReady, setIsDialogReady] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
 
-  // Reset indices on open
-  useEffect(() => {
+  // Lock background scroll atomically before rendering dialog, acknowledge drawer handoff, and restore focus on close
+  useLayoutEffect(() => {
     if (isCommandPaletteOpen) {
-      setTimeout(() => {
-        setSearch('');
-        setSelectedIndex(0);
-        inputRef.current?.focus();
-      }, 50);
+      if (!wasOpenRef.current) {
+        const handoffTarget = handoffReturnFocusRef.current;
+        previousFocusRef.current =
+          handoffTarget ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+        wasOpenRef.current = true;
+      }
+
+      const activeLocks = Number(document.body.dataset.modalScrollLocks || '0');
+      if (activeLocks === 0) {
+        document.body.dataset.prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+      }
+      document.body.dataset.modalScrollLocks = String(activeLocks + 1);
+
+      acknowledgeCommandPaletteLock();
+      setIsDialogReady(true);
+
+      return () => {
+        const currentLocks = Number(document.body.dataset.modalScrollLocks || '1');
+        const nextLocks = Math.max(0, currentLocks - 1);
+        if (nextLocks === 0) {
+          document.body.style.overflow = document.body.dataset.prevOverflow ?? '';
+          delete document.body.dataset.prevOverflow;
+          delete document.body.dataset.modalScrollLocks;
+        } else {
+          document.body.dataset.modalScrollLocks = String(nextLocks);
+        }
+      };
     }
-  }, [isCommandPaletteOpen]);
+
+    setIsDialogReady(false);
+    setSearch('');
+    setSelectedIndex(0);
+    handoffReturnFocusRef.current = null;
+
+    if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      const triggerEl = previousFocusRef.current;
+      previousFocusRef.current = null;
+      resolveSafeFocusTarget(triggerEl)?.focus({ preventScroll: true });
+    }
+  }, [isCommandPaletteOpen, acknowledgeCommandPaletteLock, handoffReturnFocusRef]);
+
+  useLayoutEffect(() => {
+    if (isCommandPaletteOpen && isDialogReady) {
+      inputRef.current?.focus({ preventScroll: true });
+    }
+  }, [isCommandPaletteOpen, isDialogReady]);
 
   const scrollToSection = (id: string) => {
     setIsCommandPaletteOpen(false);
+    if (pathname !== '/') {
+      router.push(id === 'home' ? '/' : `/#${id}`);
+      return;
+    }
     const element = document.getElementById(id);
     if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
+      const prefersReduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      element.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
     }
+  };
+
+  const openCaseStudy = (slug: string) => {
+    setIsCommandPaletteOpen(false);
+    router.push(`/projects/${slug}`);
   };
 
   const openLink = (url: string) => {
@@ -78,35 +144,28 @@ export default function CommandPalette() {
     },
     {
       id: 'nav-projects',
-      title: 'Jump to Featured Projects',
+      title: 'Jump to Selected Work',
       category: 'Navigation',
       icon: <Compass size={18} />,
       action: () => scrollToSection('projects'),
     },
     {
-      id: 'nav-expertise',
-      title: 'Jump to Expertise',
+      id: 'nav-approach',
+      title: 'Jump to Engineering Approach',
       category: 'Navigation',
       icon: <Compass size={18} />,
-      action: () => scrollToSection('expertise'),
-    },
-    {
-      id: 'nav-about',
-      title: 'Jump to About Me',
-      category: 'Navigation',
-      icon: <Compass size={18} />,
-      action: () => scrollToSection('about'),
+      action: () => scrollToSection('approach'),
     },
     {
       id: 'nav-experience',
-      title: 'Jump to Experience & Education',
+      title: 'Jump to Experience & Background',
       category: 'Navigation',
       icon: <Compass size={18} />,
       action: () => scrollToSection('experience'),
     },
     {
       id: 'nav-skills',
-      title: 'Jump to Tech Stack & AI Tools',
+      title: 'Jump to Technical Expertise',
       category: 'Navigation',
       icon: <Compass size={18} />,
       action: () => scrollToSection('skills'),
@@ -117,6 +176,27 @@ export default function CommandPalette() {
       category: 'Navigation',
       icon: <Compass size={18} />,
       action: () => scrollToSection('contact'),
+    },
+    {
+      id: 'case-growfet',
+      title: 'Case Study: Growfet — EdTech Academy',
+      category: 'Case Studies',
+      icon: <FileText size={18} />,
+      action: () => openCaseStudy('growfet'),
+    },
+    {
+      id: 'case-rashet',
+      title: 'Case Study: Rashet Etr — Fragrance Storefront',
+      category: 'Case Studies',
+      icon: <FileText size={18} />,
+      action: () => openCaseStudy('rashet-etr'),
+    },
+    {
+      id: 'case-growtech',
+      title: 'Case Study: Growtech — Digital Services',
+      category: 'Case Studies',
+      icon: <FileText size={18} />,
+      action: () => openCaseStudy('growfet-tech'),
     },
     {
       id: 'launch-growfet',
@@ -188,30 +268,66 @@ export default function CommandPalette() {
     cmd.category.toLowerCase().includes(search.toLowerCase())
   );
 
-  // Keyboard navigation inside list
+  const keyboardStateRef = useRef({ selectedIndex, filteredCommands });
+  useLayoutEffect(() => {
+    keyboardStateRef.current = { selectedIndex, filteredCommands };
+  }, [selectedIndex, filteredCommands]);
+
+  // Keyboard navigation & focus trapping inside Command Palette (registered once per active session)
   useEffect(() => {
-    if (!isCommandPaletteOpen) return;
+    if (!isCommandPaletteOpen || !isDialogReady) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (filteredCommands.length === 0) return;
+      if (e.key === 'Tab') {
+        const container = dialogRef.current;
+        if (!container) return;
+        const focusables = Array.from(
+          container.querySelectorAll<HTMLElement>(
+            'input:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        e.preventDefault();
+        if (!container.contains(document.activeElement)) {
+          focusables[0]?.focus({ preventScroll: true });
+          return;
+        }
+        const currentIndex = focusables.indexOf(document.activeElement as HTMLElement);
+        if (e.shiftKey) {
+          const prevIndex = currentIndex <= 0 ? focusables.length - 1 : currentIndex - 1;
+          focusables[prevIndex]?.focus({ preventScroll: true });
+        } else {
+          const nextIndex =
+            currentIndex === -1 || currentIndex >= focusables.length - 1 ? 0 : currentIndex + 1;
+          focusables[nextIndex]?.focus({ preventScroll: true });
+        }
+        return;
+      }
+
+      const { selectedIndex: currentSelected, filteredCommands: currentCommands } =
+        keyboardStateRef.current;
+      if (currentCommands.length === 0) return;
 
       if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setSelectedIndex((prev) => getNextCommandIndex(prev, 'ArrowDown', filteredCommands.length));
+        setSelectedIndex((prev) => getNextCommandIndex(prev, 'ArrowDown', currentCommands.length));
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        setSelectedIndex((prev) => getNextCommandIndex(prev, 'ArrowUp', filteredCommands.length));
+        setSelectedIndex((prev) => getNextCommandIndex(prev, 'ArrowUp', currentCommands.length));
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        if (filteredCommands[selectedIndex]) {
-          filteredCommands[selectedIndex].action();
+        if (currentCommands[currentSelected]) {
+          currentCommands[currentSelected].action();
         }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isCommandPaletteOpen, selectedIndex, filteredCommands]);
+  }, [isCommandPaletteOpen, isDialogReady]);
 
   // Keep active element in view
   useEffect(() => {
@@ -221,106 +337,102 @@ export default function CommandPalette() {
     }
   }, [selectedIndex]);
 
+  if (!isCommandPaletteOpen || !isDialogReady) {
+    return null;
+  }
+
   return (
-    <AnimatePresence>
-      {isCommandPaletteOpen && (
-        <div className={styles.overlay}>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className={styles.backdrop}
-            onClick={() => setIsCommandPaletteOpen(false)}
-          />
+    <div className={styles.overlay}>
+      <div
+        className={styles.backdrop}
+        onClick={() => setIsCommandPaletteOpen(false)}
+      />
 
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Command Palette"
-            initial={{ opacity: 0, y: -40, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -40, scale: 0.95 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-            className={styles.palette}
-            onKeyDown={(e) => {
-              if (e.key === 'Tab') {
-                e.preventDefault();
-                inputRef.current?.focus();
-              }
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command Palette"
+        className={styles.palette}
+      >
+        <div className={styles.searchWrap}>
+          <Search className={styles.searchIcon} size={20} aria-hidden="true" />
+          <input
+            ref={inputRef}
+            type="text"
+            aria-label="Search commands"
+            aria-controls="cmd-palette-listbox"
+            aria-activedescendant={
+              filteredCommands[selectedIndex]
+                ? `cmd-option-${filteredCommands[selectedIndex].id}`
+                : undefined
+            }
+            placeholder="Type a command or search..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setSelectedIndex(0);
             }}
-          >
-            <div className={styles.searchWrap}>
-              <Search className={styles.searchIcon} size={20} />
-              <input
-                ref={inputRef}
-                type="text"
-                aria-label="Search commands"
-                placeholder="Type a command or search..."
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setSelectedIndex(0);
-                }}
-                className={styles.input}
-              />
-              <span className={styles.esc}>ESC</span>
-            </div>
-
-            <div ref={listRef} role="listbox" aria-label="Available commands" className={styles.list}>
-              {filteredCommands.length > 0 ? (
-                // Group by category
-                ['Navigation', 'Actions', 'Socials'].map((cat) => {
-                  const items = filteredCommands.filter((c) => c.category === cat);
-                  if (items.length === 0) return null;
-
-                  return (
-                    <div key={cat} role="group" aria-labelledby={`cmd-group-${cat}`} className={styles.group}>
-                      <div id={`cmd-group-${cat}`} className={styles.groupTitle}>{cat}</div>
-                      {items.map((cmd) => {
-                        const globalIndex = filteredCommands.indexOf(cmd);
-                        const isSelected = globalIndex === selectedIndex;
-
-                        return (
-                          <button
-                            type="button"
-                            role="option"
-                            aria-selected={isSelected}
-                            key={cmd.id}
-                            className={`${styles.item} ${isSelected ? styles.selected : ''}`}
-                            style={{ width: '100%', textAlign: 'left' }}
-                            onClick={cmd.action}
-                            onMouseEnter={() => setSelectedIndex(globalIndex)}
-                          >
-                            <div className={styles.itemLeft}>
-                              <span className={styles.itemIcon}>{cmd.icon}</span>
-                              <span className={styles.itemTitle}>{cmd.title}</span>
-                            </div>
-                            {isSelected && (
-                              <motion.span layoutId="arrow" className={styles.itemArrow}>
-                                <ArrowRight size={14} />
-                              </motion.span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  );
-                })
-              ) : (
-                <div className={styles.noResults}>
-                  <Terminal size={24} style={{ marginBottom: '0.5rem', opacity: 0.5 }} />
-                  <p>No results found for &ldquo;{search}&rdquo;</p>
-                </div>
-              )}
-            </div>
-
-            <div className={styles.footer}>
-              <span>Use <kbd>↑</kbd> <kbd>↓</kbd> to navigate</span>
-              <span><kbd>Enter</kbd> to select</span>
-            </div>
-          </motion.div>
+            className={styles.input}
+          />
+          <span className={styles.esc} aria-hidden="true">ESC</span>
         </div>
-      )}
-    </AnimatePresence>
+
+        <div ref={listRef} id="cmd-palette-listbox" role="listbox" aria-label="Available commands" className={styles.list}>
+          {filteredCommands.length > 0 ? (
+            // Group by category
+            ['Navigation', 'Case Studies', 'Actions', 'Socials'].map((cat) => {
+              const items = filteredCommands.filter((c) => c.category === cat);
+              if (items.length === 0) return null;
+              const groupId = `cmd-group-${cat.toLowerCase().replace(/\s+/g, '-')}`;
+
+              return (
+                <div key={cat} role="group" aria-labelledby={groupId} className={styles.group}>
+                  <div id={groupId} className={styles.groupTitle}>{cat}</div>
+                  {items.map((cmd) => {
+                    const globalIndex = filteredCommands.indexOf(cmd);
+                    const isSelected = globalIndex === selectedIndex;
+
+                    return (
+                      <button
+                        type="button"
+                        id={`cmd-option-${cmd.id}`}
+                        role="option"
+                        aria-selected={isSelected}
+                        key={cmd.id}
+                        className={`${styles.item} ${isSelected ? styles.selected : ''}`}
+                        style={{ width: '100%', textAlign: 'left' }}
+                        onClick={cmd.action}
+                        onMouseEnter={() => setSelectedIndex(globalIndex)}
+                      >
+                        <div className={styles.itemLeft}>
+                          <span className={styles.itemIcon} aria-hidden="true">{cmd.icon}</span>
+                          <span className={styles.itemTitle}>{cmd.title}</span>
+                        </div>
+                        {isSelected && (
+                          <span className={styles.itemArrow} aria-hidden="true">
+                            <ArrowRight size={14} aria-hidden="true" />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })
+          ) : (
+            <div className={styles.noResults}>
+              <Terminal size={24} aria-hidden="true" style={{ marginBottom: '0.5rem', opacity: 0.5 }} />
+              <p>No results found for &ldquo;{search}&rdquo;</p>
+            </div>
+          )}
+        </div>
+
+        <div className={styles.footer}>
+          <span>Use <kbd>↑</kbd> <kbd>↓</kbd> to navigate</span>
+          <span><kbd>Enter</kbd> to select</span>
+        </div>
+      </div>
+    </div>
   );
 }

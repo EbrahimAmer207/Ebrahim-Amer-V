@@ -21,30 +21,64 @@ const geistMono = Geist_Mono({
 
 const siteUrl = getSiteUrl();
 
+const THEME_INIT_SCRIPT = `
+(function() {
+  try {
+    var stored = localStorage.getItem('ebrahim-theme');
+    var theme = (stored === 'light' || stored === 'dark')
+      ? stored
+      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.style.colorScheme = theme;
+  } catch (e) {}
+})();
+`;
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Ebrahim Amer | Premium Front-End Engineer & React Developer",
+  title: "Ebrahim Amer | Front-End Engineer (React, Next.js & TypeScript)",
   description:
-    "Sophisticated, performance-first front-end portfolio of Ebrahim Amer. React.js, Next.js, and TypeScript developer focused on building digital experiences that feel effortless.",
+    "Front-End Engineer specializing in React.js, Next.js, TypeScript, modular UI architecture, bilingual interfaces, and web performance optimization.",
   keywords: [
     "Ebrahim Amer",
+    "Front-End Engineer",
     "Frontend Developer",
     "React Developer",
     "Next.js Specialist",
-    "Software Engineer Portfolio",
+    "TypeScript",
+    "UI Engineering",
     "Web Performance",
   ],
-  authors: [{ name: "Ebrahim Amer" }],
-  alternates: {
-    canonical: "/",
-  },
+  authors: [{ name: "Ebrahim Amer", url: siteUrl }],
   openGraph: {
-    title: "Ebrahim Amer | Premium Front-End Engineer",
+    title: "Ebrahim Amer | Front-End Engineer (React, Next.js & TypeScript)",
     description:
-      "Building digital experiences that feel effortless. Focus on performance, aesthetics, and clean architecture.",
+      "Front-End Engineer specializing in React.js, Next.js, TypeScript, modular UI architecture, bilingual RTL/LTR interfaces, and web performance optimization.",
     url: siteUrl,
     siteName: "Ebrahim Amer Portfolio",
+    locale: "en_US",
     type: "website",
+    images: [
+      {
+        url: `${siteUrl}/Img/profile.webp`,
+        width: 960,
+        height: 1280,
+        type: "image/webp",
+        alt: "Ebrahim Amer — Front-End Engineer portrait",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Ebrahim Amer | Front-End Engineer (React, Next.js & TypeScript)",
+    description:
+      "Front-End Engineer specializing in React.js, Next.js, TypeScript, modular UI architecture, bilingual RTL/LTR interfaces, and web performance optimization.",
+    images: [
+      {
+        url: `${siteUrl}/Img/profile.webp`,
+        alt: "Ebrahim Amer — Front-End Engineer portrait",
+      },
+    ],
   },
 };
 
@@ -54,9 +88,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} data-theme="dark">
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className={`${geistSans.className} theme-transition`}>
         <AppProvider>
+          <a href="#main-content" className="skip-to-content">
+            Skip to main content
+          </a>
           <PageTransition>{children}</PageTransition>
         </AppProvider>
       </body>

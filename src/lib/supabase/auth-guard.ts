@@ -8,6 +8,21 @@ export interface AdminAuthResult {
   message?: string;
 }
 
+export interface AdminAuthOptions {
+  write?: boolean;
+}
+
+/**
+ * Prevents untrusted Vercel Preview deployments from mutating production Supabase
+ * tables or Storage unless ALLOW_PREVIEW_CMS_WRITES=true is explicitly set.
+ */
+export function isPreviewWriteBlocked(
+  vercelEnv = process.env.VERCEL_ENV,
+  allowPreviewWrites = process.env.ALLOW_PREVIEW_CMS_WRITES
+): boolean {
+  return vercelEnv === 'preview' && allowPreviewWrites !== 'true';
+}
+
 export function isUserAdmin(
   user: User | null,
   configuredAdminEmail = process.env.ADMIN_EMAIL
@@ -27,9 +42,21 @@ export function isUserAdmin(
 
 /**
  * Fail-closed admin verifier for dashboard API handlers.
- * Rejects unconfigured runtimes (503), unauthenticated requests (401), and non-admins (403).
+ * Rejects unconfigured runtimes (503), blocked preview writes (403),
+ * unauthenticated requests (401), and non-admins (403).
  */
-export async function requireAdminUser(): Promise<AdminAuthResult> {
+export async function requireAdminUser(
+  options: AdminAuthOptions = {}
+): Promise<AdminAuthResult> {
+  if (options.write && isPreviewWriteBlocked()) {
+    return {
+      authorized: false,
+      status: 403,
+      user: null,
+      message: 'Forbidden: CMS write operations are disabled in Preview deployments.',
+    };
+  }
+
   if (!isSupabaseServerConfigured()) {
     return {
       authorized: false,

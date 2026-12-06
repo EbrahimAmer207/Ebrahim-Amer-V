@@ -1,0 +1,17 @@
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .bg { fill: #faf9f7; stroke: rgba(20, 20, 24, 0.14); }
+    .accent { fill: #0369a1; }
+    .ink { fill: #141418; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0b0c0f; stroke: rgba(255, 255, 255, 0.14); }
+      .accent { fill: #38bdf8; }
+      .ink { fill: #f4f4f6; }
+    }
+  </style>
+  <rect class="bg" x="0.5" y="0.5" width="31" height="31" rx="6" stroke-width="1" />
+  <path class="accent" d="M4.5 11V4.5H11V6.7H6.7V11H4.5Z" />
+  <path class="accent" d="M27.5 21V27.5H21V25.3H25.3V21H27.5Z" />
+  <path class="ink" d="M8.4 10H15.2V12.2H10.8V14.8H14.5V17H10.8V19.8H15.2V22H8.4V10Z" />
+  <path class="ink" fill-rule="evenodd" clip-rule="evenodd" d="M19.8 10H22L25.4 22H23L22.2 19.2H19.5L18.7 22H16.3L19.8 10ZM19.9 17.1H21.8L20.85 13.2L19.9 17.1Z" />
+</svg>

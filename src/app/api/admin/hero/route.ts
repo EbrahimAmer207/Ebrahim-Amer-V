@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
 import { requireAdminUser } from '@/lib/supabase/auth-guard';
 import { fallbackHero } from '@/lib/supabase/data';
+import { validateHeroPayload } from '@/lib/security/validation';
 import { revalidatePath } from 'next/cache';
 
 export async function GET() {
@@ -23,33 +24,42 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAdminUser();
+  const auth = await requireAdminUser({ write: true });
   if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: auth.status });
 
   try {
-    const body = await req.json();
+    const rawBody = await req.json().catch(() => null);
+    const validation = validateHeroPayload(rawBody);
+    if (!validation.ok) {
+      return NextResponse.json(
+        { message: validation.message, fields: validation.fields },
+        { status: 400 }
+      );
+    }
+
+    const input = validation.data;
 
     if (!isSupabaseServerConfigured()) {
-      return NextResponse.json({ data: body, source: 'preview' });
+      return NextResponse.json({ data: input, source: 'preview' });
     }
 
     const supabase = await createClient();
     const { data: existing } = await supabase.from('hero_content').select('id').limit(1).maybeSingle();
 
     const payload = {
-      badge_text: body.badge_text,
-      title_line_1: body.title_line_1,
-      title_line_2: body.title_line_2,
-      title_line_3: body.title_line_3,
-      description: body.description,
-      primary_cta_label: body.primary_cta_label,
-      primary_cta_link: body.primary_cta_link,
-      secondary_cta_label: body.secondary_cta_label,
-      secondary_cta_link: body.secondary_cta_link,
-      cv_download_url: body.cv_download_url,
-      cv_download_filename: body.cv_download_filename,
-      profile_image_url: body.profile_image_url,
-      proof_metrics: body.proof_metrics,
+      badge_text: input.badge_text,
+      title_line_1: input.title_line_1,
+      title_line_2: input.title_line_2,
+      title_line_3: input.title_line_3,
+      description: input.description,
+      primary_cta_label: input.primary_cta_label,
+      primary_cta_link: input.primary_cta_link,
+      secondary_cta_label: input.secondary_cta_label,
+      secondary_cta_link: input.secondary_cta_link,
+      cv_download_url: input.cv_download_url,
+      ...(input.cv_download_filename !== undefined ? { cv_download_filename: input.cv_download_filename } : {}),
+      profile_image_url: input.profile_image_url,
+      proof_metrics: input.proof_metrics,
       updated_at: new Date().toISOString(),
     };
 

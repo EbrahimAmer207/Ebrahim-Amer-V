@@ -64,13 +64,16 @@
 .socials {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.15rem;
 }
 
 .socialLink {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.45rem 0.35rem;
+  margin-inline-start: -0.35rem;
   font-size: 0.875rem;
   color: var(--text-secondary);
   width: fit-content;
@@ -109,9 +112,11 @@
 }
 
 .scrollBtn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 0.4rem;
   cursor: pointer;
   color: var(--text-secondary);
   font-size: 0.75rem;

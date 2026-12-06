@@ -1,10 +1,6 @@
-'use client';
-
 import React from 'react';
-import { Card } from '../ui/Card';
-import { Briefcase, GraduationCap, Calendar, ArrowUpRight } from 'lucide-react';
-import { useScrollReveal } from '@/hooks/useScrollReveal';
-import MobileCarousel from '../ui/MobileCarousel';
+import { Briefcase, GraduationCap, Calendar, ArrowUpRight, Code2 } from 'lucide-react';
+import ScrollReveal from '@/components/motion/ScrollReveal';
 import { ExperienceRecord } from '@/lib/supabase/types';
 import styles from './Experience.module.css';
 
@@ -23,153 +19,203 @@ export interface ExperienceProps {
 }
 
 export default function Experience({ experiences }: ExperienceProps = {}) {
-  const { ref: headerRef, isVisible: headerIsVisible } = useScrollReveal({ threshold: 0.1 });
-  const { ref: leftRef, isVisible: leftIsVisible } = useScrollReveal({ threshold: 0.05 });
+  const productionExperience = {
+    badge: 'Commercial Production Work',
+    title: 'Growfet Commercial Web Platforms',
+    role: 'Front-End Developer (React.js & TypeScript)',
+    date: 'Production Delivery',
+    desc: 'Engineered and deployed three live commercial web platforms (Growfet Academy, Rashet Etr Arabic e-commerce storefront, and Growtech Digital Services) with modular React 19 components, bilingual RTL/LTR routing, SQLite WebAssembly + IndexedDB catalog storage, and custom CSS design tokens.',
+  };
 
-  const defaultExperiences = [
+  const defaultTraining = [
     {
+      badge: 'Industry Fellowship & Team Project',
       title: 'Egypt Digital Pioneers Initiative (DEPI)',
       role: 'Frontend Development Fellow',
       date: 'Jul 2025 - Dec 2025',
-      desc: 'Developed scalable and responsive web applications using React.js within an industry-simulated environment. Collaborated using Git and Agile methodologies to deliver optimized components, integrated APIs, and participated in regular peer code reviews.',
+      desc: 'Built responsive React.js web applications within an industry-simulated Agile environment, integrating APIs and collaborating in a 4-developer team on the Clinica graduation appointment platform via Git and peer code reviews.',
       certUrl: '/Files/Ebrahim Abdelmonem Ebrahim.pdf',
     },
     {
+      badge: 'Technical Training',
       title: 'NTI Creativa Initiative',
       role: 'Frontend Trainee',
       date: 'Aug 2025 - Oct 2025',
-      desc: 'Focused on creating responsive, semantic HTML5, CSS3, and JavaScript layouts. Worked on cross-browser compatibility, DOM manipulation, and modular UI layouts under professional mentoring guidelines.',
+      desc: 'Practiced semantic HTML5, responsive CSS3 architecture, and modular JavaScript interfaces focusing on cross-browser compatibility and accessibility fundamentals.',
       certUrl: '/Files/Ebrahim Abdelmonem Ebrahim Ebrahim.pdf',
     },
   ];
 
   const defaultEducation = [
     {
+      badge: 'University Degree',
       title: 'Mansoura University',
-      degree: 'Bachelor of Computer Science',
+      sub: 'B.Sc. in Computer Science',
       date: '2022 - 2026 (Expected)',
-      desc: 'Studying core algorithms, data structures, object-oriented programming (OOP), system design, and database systems.',
+      desc: 'Studying algorithms, data structures, object-oriented programming, system design, and relational database systems.',
     },
     {
+      badge: 'Frontend Specialization',
       title: 'React.js Advanced Diploma',
-      institution: 'T-Square Academy',
+      sub: 'T-Square Academy',
       date: 'Jul 2024 - Nov 2024',
-      desc: 'Advanced training in React concepts: Hook lifecycles, Context APIs, React Router, client-side routing, and global state management using Redux Toolkit.',
-    },
-    {
-      title: 'Laravel Backend Diploma',
-      institution: 'T-Square Academy',
-      date: 'Nov 2024 - Mar 2025',
-      desc: 'Focused on MVC architecture, database migrations, model relationships, routing, authentication, and RESTful API development.',
+      desc: 'Focused on React component architecture, custom Hooks, Context API, React Router, and predictable client state with Redux Toolkit.',
     },
   ];
 
-  const activeExperiences = experiences && experiences.filter(e => e.type === 'experience').length > 0
-    ? experiences.filter(e => e.type === 'experience').map(e => ({
-        title: e.title,
-        role: e.role_or_degree,
-        date: e.date_range,
-        desc: e.description,
-        certUrl: e.cert_url,
-      }))
-    : defaultExperiences;
+  // Filter strictly non-frontend historical diplomas at presentation layer while preserving DB/fallback records.
+  const filteredDbExperiences =
+    experiences && experiences.filter((e) => e.type === 'experience').length > 0
+      ? experiences
+          .filter((e) => e.type === 'experience' && !e.title.toLowerCase().includes('laravel'))
+          .map((e) => {
+            const isDepi = e.title.toLowerCase().includes('depi');
+            return {
+              badge: isDepi
+                ? 'Industry Fellowship & Team Project'
+                : 'Technical Training',
+              title: e.title,
+              role: e.role_or_degree,
+              date: e.date_range,
+              desc: isDepi
+                ? 'Built responsive React.js web applications within an industry-simulated Agile environment, integrating APIs and collaborating in a 4-developer team on the Clinica graduation appointment platform via Git and peer code reviews.'
+                : e.description,
+              certUrl: e.cert_url,
+            };
+          })
+      : defaultTraining;
 
-  const activeEducation = experiences && experiences.filter(e => e.type !== 'experience').length > 0
-    ? experiences.filter(e => e.type !== 'experience').map(e => ({
-        title: e.title,
-        degree: e.type === 'education' ? e.role_or_degree : undefined,
-        institution: e.institution,
-        date: e.date_range,
-        desc: e.description,
-        certUrl: e.cert_url,
-      }))
-    : defaultEducation;
+  const filteredDbEducation =
+    experiences && experiences.filter((e) => e.type !== 'experience').length > 0
+      ? experiences
+          .filter((e) => e.type !== 'experience' && !e.title.toLowerCase().includes('laravel'))
+          .map((e) => ({
+            badge: e.type === 'education' ? 'University Degree' : 'Frontend Specialization',
+            title: e.title,
+            sub: e.type === 'education' ? e.role_or_degree : e.institution,
+            date: e.date_range,
+            desc: e.description,
+            certUrl: e.cert_url,
+          }))
+      : defaultEducation;
 
   return (
     <section id="experience" className={styles.section}>
       <div className="container">
-
-        {/* Section Header */}
-        <div
-          ref={headerRef}
-          className={`${styles.header} reveal reveal-up ${headerIsVisible ? 'reveal-visible' : ''}`}
-        >
+        <ScrollReveal as="header" variant="unmask-line" className={styles.header}>
           <div className="pulse-badge">
-            <span style={{ color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>05 / MILESTONES &amp; JOURNEY</span>
+            <span className={styles.eyebrowCode}>03 / EXPERIENCE &amp; BACKGROUND</span>
           </div>
-          <h2 className={`${styles.title} text-gradient`}>Timeline of Development.</h2>
+          <h2 className={styles.title}>Production Work, Training &amp; Education.</h2>
           <p className={styles.subtitle}>
-            A chronological summary of my training initiatives, academic education, and specialized software engineering diplomas.
+            A transparent breakdown separating shipped commercial frontend work, collaborative
+            fellowship delivery, and academic computer science foundations.
           </p>
-        </div>
+        </ScrollReveal>
 
-        {/* Timeline Grid – turns into a carousel on mobile */}
-        <div ref={leftRef}>
-          <MobileCarousel desktopGridClass={styles.grid}>
-            
-            {/* Left Column: Experience */}
-            <div className={styles.column}>
-              <div className={`${styles.columnHeader} reveal reveal-left ${leftIsVisible ? 'reveal-visible' : ''}`}>
-                <Briefcase size={18} className={styles.columnIcon} />
-                <h3>Professional Training</h3>
-              </div>
-              <div className={styles.timeline}>
-                <div className={styles.timelineLine} />
-                {activeExperiences.map((exp, idx) => (
-                  <div
-                    key={exp.title}
-                    className={`${styles.timelineNode} reveal reveal-left reveal-delay-${idx + 1} ${leftIsVisible ? 'reveal-visible' : ''}`}
-                  >
-                    <div className={styles.timelinePoint} />
-                    <Card className={styles.timelineCard}>
-                      <div className={styles.cardHeader}>
-                        <span className={styles.date}>
-                          <Calendar size={12} style={{ marginRight: '0.25rem', display: 'inline-block' }} /> {exp.date}
-                        </span>
-                        <h4 className={styles.nodeTitle}>{exp.title}</h4>
-                        <span className={styles.nodeSub}>{exp.role}</span>
-                      </div>
-                      <p className={styles.nodeDesc}>{exp.desc}</p>
-                      {isVerifiedCertUrl(exp.certUrl) && (
-                        <a href={exp.certUrl} target="_blank" rel="noopener noreferrer" className={styles.certLink}>
-                          View Certificate <ArrowUpRight size={14} />
-                        </a>
-                      )}
-                    </Card>
-                  </div>
-                ))}
-              </div>
+        {/* Commercial Production Lead Card */}
+        <ScrollReveal
+          as="article"
+          variant="stagger-card"
+          delay={60}
+          className={styles.productionHighlight}
+        >
+          <div className={styles.productionTop}>
+            <span className={styles.categoryLabel}>
+              <Code2 size={14} aria-hidden="true" />
+              <span>{productionExperience.badge}</span>
+            </span>
+            <span className={styles.dateTag}>{productionExperience.date}</span>
+          </div>
+          <div className={styles.productionMain}>
+            <div>
+              <h3 className={styles.productionTitle}>{productionExperience.title}</h3>
+              <p className={styles.nodeSub}>{productionExperience.role}</p>
             </div>
+            <p className={styles.productionDesc}>{productionExperience.desc}</p>
+          </div>
+        </ScrollReveal>
 
-            {/* Right Column: Education */}
-            <div className={styles.column}>
-              <div className={`${styles.columnHeader} reveal reveal-right ${leftIsVisible ? 'reveal-visible' : ''}`}>
-                <GraduationCap size={20} className={styles.columnIcon} />
-                <h3>Education &amp; Credentials</h3>
-              </div>
-              <div className={styles.timeline}>
-                <div className={styles.timelineLine} />
-                {activeEducation.map((edu, idx) => (
-                  <div
-                    key={edu.title}
-                    className={`${styles.timelineNode} reveal reveal-right reveal-delay-${idx + 1} ${leftIsVisible ? 'reveal-visible' : ''}`}
-                  >
-                    <div className={styles.timelinePoint} />
-                    <Card className={styles.timelineCard}>
-                      <div className={styles.cardHeader}>
-                        <span className={styles.date}>
-                          <Calendar size={12} style={{ marginRight: '0.25rem', display: 'inline-block' }} /> {edu.date}
-                        </span>
-                        <h4 className={styles.nodeTitle}>{edu.title}</h4>
-                        <span className={styles.nodeSub}>{edu.degree || edu.institution}</span>
-                      </div>
-                      <p className={styles.nodeDesc}>{edu.desc}</p>
-                    </Card>
+        {/* Two-Column Logical Timeline (Training vs. Education) */}
+        <div className={styles.grid}>
+          <div className={styles.column}>
+            <ScrollReveal variant="fade-up" className={styles.columnHeader}>
+              <Briefcase size={18} className={styles.columnIcon} aria-hidden="true" />
+              <h3>Training &amp; Collaborative Projects</h3>
+            </ScrollReveal>
+
+            <div className={styles.timeline}>
+              <ScrollReveal variant="scale-line" delay={80} className={styles.timelineLine} />
+              {filteredDbExperiences.map((exp, idx) => (
+                <ScrollReveal
+                  as="article"
+                  key={exp.title}
+                  variant="slide-inline"
+                  delay={idx * 95}
+                  className={styles.timelineNode}
+                >
+                  <div className={styles.timelinePoint} />
+                  <div className={styles.timelineCard}>
+                    <div className={styles.cardMetaRow}>
+                      <span className={styles.entryKind}>{exp.badge}</span>
+                      <span className={styles.date}>
+                        <Calendar size={12} aria-hidden="true" />
+                        <span>{exp.date}</span>
+                      </span>
+                    </div>
+                    <h4 className={styles.nodeTitle}>{exp.title}</h4>
+                    <span className={styles.nodeSub}>{exp.role}</span>
+                    <p className={styles.nodeDesc}>{exp.desc}</p>
+                    {isVerifiedCertUrl(exp.certUrl) && (
+                      <a
+                        href={exp.certUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.certLink}
+                      >
+                        <span>View Certificate</span>
+                        <ArrowUpRight size={14} aria-hidden="true" />
+                      </a>
+                    )}
                   </div>
-                ))}
-              </div>
+                </ScrollReveal>
+              ))}
             </div>
-          </MobileCarousel>
+          </div>
+
+          <div className={styles.column}>
+            <ScrollReveal variant="fade-up" delay={70} className={styles.columnHeader}>
+              <GraduationCap size={19} className={styles.columnIcon} aria-hidden="true" />
+              <h3>Education &amp; Frontend Study</h3>
+            </ScrollReveal>
+
+            <div className={styles.timeline}>
+              <ScrollReveal variant="scale-line" delay={140} className={styles.timelineLine} />
+              {filteredDbEducation.map((edu, idx) => (
+                <ScrollReveal
+                  as="article"
+                  key={edu.title}
+                  variant="slide-inline"
+                  delay={60 + idx * 95}
+                  className={styles.timelineNode}
+                >
+                  <div className={styles.timelinePoint} />
+                  <div className={styles.timelineCard}>
+                    <div className={styles.cardMetaRow}>
+                      <span className={styles.entryKind}>{edu.badge}</span>
+                      <span className={styles.date}>
+                        <Calendar size={12} aria-hidden="true" />
+                        <span>{edu.date}</span>
+                      </span>
+                    </div>
+                    <h4 className={styles.nodeTitle}>{edu.title}</h4>
+                    <span className={styles.nodeSub}>{edu.sub}</span>
+                    <p className={styles.nodeDesc}>{edu.desc}</p>
+                  </div>
+                </ScrollReveal>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </section>

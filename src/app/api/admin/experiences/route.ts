@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
 import { requireAdminUser } from '@/lib/supabase/auth-guard';
 import { fallbackExperiences } from '@/lib/supabase/data';
+import { validateDeleteIdPayload, validateExperiencePayload } from '@/lib/security/validation';
 import { revalidatePath } from 'next/cache';
 
 export async function GET() {
@@ -28,36 +29,42 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAdminUser();
+  const auth = await requireAdminUser({ write: true });
   if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: auth.status });
 
   try {
-    const body = await req.json();
-    if (!body.title || !body.date_range) {
-      return NextResponse.json({ message: 'Title and date range are required.' }, { status: 400 });
+    const rawBody = await req.json().catch(() => null);
+    const validation = validateExperiencePayload(rawBody);
+    if (!validation.ok) {
+      return NextResponse.json(
+        { message: validation.message, fields: validation.fields },
+        { status: 400 }
+      );
     }
 
+    const input = validation.data;
+
     if (!isSupabaseServerConfigured()) {
-      return NextResponse.json({ data: { ...body, id: body.id || `exp-${Date.now()}` }, source: 'preview' });
+      return NextResponse.json({ data: { ...input, id: input.id || `exp-${Date.now()}` }, source: 'preview' });
     }
 
     const supabase = await createClient();
     const payload = {
-      type: body.type || 'experience',
-      title: body.title,
-      role_or_degree: body.role_or_degree || '',
-      institution: body.institution || '',
-      date_range: body.date_range,
-      description: body.description || '',
-      cert_url: body.cert_url || '',
-      display_order: Number(body.display_order) || 0,
-      is_visible: body.is_visible !== undefined ? Boolean(body.is_visible) : true,
+      type: input.type,
+      title: input.title,
+      role_or_degree: input.role_or_degree,
+      institution: input.institution,
+      date_range: input.date_range,
+      description: input.description,
+      cert_url: input.cert_url,
+      display_order: input.display_order,
+      is_visible: input.is_visible,
       updated_at: new Date().toISOString(),
     };
 
     let result;
-    if (body.id && !body.id.startsWith('exp-') && !body.id.startsWith('edu-') && !body.id.startsWith('cert-')) {
-      result = await supabase.from('experiences').update(payload).eq('id', body.id).select().single();
+    if (input.id && !input.id.startsWith('exp-') && !input.id.startsWith('edu-') && !input.id.startsWith('cert-')) {
+      result = await supabase.from('experiences').update(payload).eq('id', input.id).select().single();
     } else {
       result = await supabase.from('experiences').insert(payload).select().single();
     }
@@ -73,12 +80,14 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const auth = await requireAdminUser();
+  const auth = await requireAdminUser({ write: true });
   if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: auth.status });
 
   try {
-    const { id } = await req.json();
-    if (!id) return NextResponse.json({ message: 'Missing record ID' }, { status: 400 });
+    const rawBody = await req.json().catch(() => null);
+    const idCheck = validateDeleteIdPayload(rawBody);
+    if (!idCheck.ok) return NextResponse.json({ message: idCheck.message }, { status: 400 });
+    const id = idCheck.data;
 
     if (!isSupabaseServerConfigured()) {
       return NextResponse.json({ success: true, id });

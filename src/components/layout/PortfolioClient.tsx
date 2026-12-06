@@ -1,18 +1,13 @@
-'use client';
-
 import React from 'react';
 import Navigation from '@/components/layout/Navigation';
 import Hero from '@/components/sections/Hero';
 import ProjectShowcase from '@/components/sections/ProjectShowcase';
-import Expertise from '@/components/sections/Expertise';
-import Process from '@/components/sections/Process';
-import About from '@/components/sections/About';
+import EngineeringApproach from '@/components/sections/EngineeringApproach';
 import Experience from '@/components/sections/Experience';
-import InteractiveSkills from '@/components/sections/InteractiveSkills';
-import Availability from '@/components/sections/Availability';
+import TechnicalExpertise from '@/components/sections/TechnicalExpertise';
 import Contact from '@/components/sections/Contact';
 import Footer from '@/components/layout/Footer';
-import CommandPalette from '@/components/ui/CommandPalette';
+import CommandPaletteLoader from '@/components/ui/CommandPaletteLoader';
 import {
   ProjectRecord,
   HeroContentRecord,
@@ -38,22 +33,19 @@ interface PortfolioClientProps {
 export default function PortfolioClient({ initialData }: PortfolioClientProps) {
   return (
     <>
-      {/* Command Palette */}
-      <CommandPalette />
+      {/* Command Palette (lazy-loaded when opened) */}
+      <CommandPaletteLoader />
 
       {/* Navigation floating menu */}
       <Navigation />
 
       {/* Scrolling Section Stack */}
-      <main style={{ position: 'relative', zIndex: 2 }}>
-        <Hero content={initialData.hero} />
+      <main id="main-content" tabIndex={-1} style={{ position: 'relative', zIndex: 2 }}>
+        <Hero content={initialData.hero} projects={initialData.projects} />
         <ProjectShowcase projects={initialData.projects} />
-        <Expertise />
-        <Process />
-        <About content={initialData.about} />
+        <EngineeringApproach content={initialData.about} />
         <Experience experiences={initialData.experiences} />
-        <InteractiveSkills skills={initialData.skills} aiTools={initialData.aiTools} />
-        <Availability />
+        <TechnicalExpertise skills={initialData.skills} aiTools={initialData.aiTools} />
         <Contact settings={initialData.settings} />
       </main>
 

@@ -43,7 +43,7 @@ export async function GET(req: NextRequest, { params }: RouteProps) {
 }
 
 export async function DELETE(req: NextRequest, { params }: RouteProps) {
-  const auth = await requireAdminUser();
+  const auth = await requireAdminUser({ write: true });
   if (!auth.authorized) {
     return NextResponse.json({ message: auth.message }, { status: auth.status });
   }
@@ -90,7 +90,7 @@ export async function DELETE(req: NextRequest, { params }: RouteProps) {
 }
 
 export async function PATCH(req: NextRequest, { params }: RouteProps) {
-  const auth = await requireAdminUser();
+  const auth = await requireAdminUser({ write: true });
   if (!auth.authorized) {
     return NextResponse.json({ message: auth.message }, { status: auth.status });
   }

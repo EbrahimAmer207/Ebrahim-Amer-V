@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
@@ -97,58 +98,73 @@ async function querySingleWithFallback<T>(table: string, fallback: T): Promise<T
   }
 }
 
+const getPublishedProjectsCached = cache((): Promise<ProjectRecord[]> =>
+  queryListWithFallback<ProjectRecord>('projects', 'is_published', fallbackProjects)
+);
+
+const getPublishedProjectBySlugCached = cache(
+  async (slug: string): Promise<ProjectRecord | null> => {
+    const supabase = createPublicSupabaseClient();
+    if (!supabase) {
+      return fallbackProjects.find((p) => p.slug === slug) || null;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('projects')
+        .select('*')
+        .eq('slug', slug)
+        .eq('is_published', true)
+        .single();
+
+      if (error || !data) {
+        return fallbackProjects.find((p) => p.slug === slug) || null;
+      }
+
+      return data as ProjectRecord;
+    } catch {
+      return fallbackProjects.find((p) => p.slug === slug) || null;
+    }
+  }
+);
+
+const getHeroContentCached = cache((): Promise<HeroContentRecord> =>
+  querySingleWithFallback<HeroContentRecord>('hero_content', fallbackHero)
+);
+
+const getAboutContentCached = cache((): Promise<AboutContentRecord> =>
+  querySingleWithFallback<AboutContentRecord>('about_content', fallbackAbout)
+);
+
+const getVisibleSkillsCached = cache((): Promise<SkillRecord[]> =>
+  queryListWithFallback<SkillRecord>('skills', 'is_visible', fallbackSkills)
+);
+
+const getVisibleAIToolsCached = cache(async (): Promise<AIToolRecord[]> => {
+  const items = await queryListWithFallback<AIToolRecord>('ai_tools', 'is_visible', fallbackAITools);
+  return items.map((item) => ({
+    ...item,
+    icon_name: item.icon_name === 'Sparkles' ? 'Cpu' : item.icon_name,
+  }));
+});
+
+const getVisibleExperiencesCached = cache((): Promise<ExperienceRecord[]> =>
+  queryListWithFallback<ExperienceRecord>('experiences', 'is_visible', fallbackExperiences)
+);
+
+const getSiteSettingsCached = cache((): Promise<SiteSettingsRecord> =>
+  querySingleWithFallback<SiteSettingsRecord>('site_settings', fallbackSiteSettings)
+);
+
 export function createPublicSupabaseRepository(): PortfolioRepository {
   return {
-    getPublishedProjects(): Promise<ProjectRecord[]> {
-      return queryListWithFallback<ProjectRecord>('projects', 'is_published', fallbackProjects);
-    },
-
-    async getPublishedProjectBySlug(slug: string): Promise<ProjectRecord | null> {
-      const supabase = createPublicSupabaseClient();
-      if (!supabase) {
-        return fallbackProjects.find((p) => p.slug === slug) || null;
-      }
-
-      try {
-        const { data, error } = await supabase
-          .from('projects')
-          .select('*')
-          .eq('slug', slug)
-          .eq('is_published', true)
-          .single();
-
-        if (error || !data) {
-          return fallbackProjects.find((p) => p.slug === slug) || null;
-        }
-
-        return data as ProjectRecord;
-      } catch {
-        return fallbackProjects.find((p) => p.slug === slug) || null;
-      }
-    },
-
-    getHeroContent(): Promise<HeroContentRecord> {
-      return querySingleWithFallback<HeroContentRecord>('hero_content', fallbackHero);
-    },
-
-    getAboutContent(): Promise<AboutContentRecord> {
-      return querySingleWithFallback<AboutContentRecord>('about_content', fallbackAbout);
-    },
-
-    getVisibleSkills(): Promise<SkillRecord[]> {
-      return queryListWithFallback<SkillRecord>('skills', 'is_visible', fallbackSkills);
-    },
-
-    getVisibleAITools(): Promise<AIToolRecord[]> {
-      return queryListWithFallback<AIToolRecord>('ai_tools', 'is_visible', fallbackAITools);
-    },
-
-    getVisibleExperiences(): Promise<ExperienceRecord[]> {
-      return queryListWithFallback<ExperienceRecord>('experiences', 'is_visible', fallbackExperiences);
-    },
-
-    getSiteSettings(): Promise<SiteSettingsRecord> {
-      return querySingleWithFallback<SiteSettingsRecord>('site_settings', fallbackSiteSettings);
-    },
+    getPublishedProjects: getPublishedProjectsCached,
+    getPublishedProjectBySlug: getPublishedProjectBySlugCached,
+    getHeroContent: getHeroContentCached,
+    getAboutContent: getAboutContentCached,
+    getVisibleSkills: getVisibleSkillsCached,
+    getVisibleAITools: getVisibleAIToolsCached,
+    getVisibleExperiences: getVisibleExperiencesCached,
+    getSiteSettings: getSiteSettingsCached,
   };
 }

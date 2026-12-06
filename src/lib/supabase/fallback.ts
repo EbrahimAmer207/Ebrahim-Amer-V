@@ -18,37 +18,37 @@ export const fallbackHero: HeroContentRecord = {
   title_line_2: 'Experiences That',
   title_line_3: 'Feel Effortless.',
   description:
-    'Front-End Engineer focused on high-performance React & Next.js applications, pixel-perfect design systems, and interactive storytelling that converts visitors into clients.',
+    'Front-End Developer specializing in React.js, Next.js, TypeScript, modular UI architecture, bilingual RTL/LTR interfaces, and web performance optimization.',
   primary_cta_label: 'View Selected Work',
   primary_cta_link: '#projects',
   secondary_cta_label: "Let's Connect",
   secondary_cta_link: '#contact',
   cv_download_url: '/Files/EBRAHIM_ABDELMONEM_CV.pdf',
   cv_download_filename: 'Ebrahim_Amer_CV.pdf',
-  profile_image_url: '/Img/profile.jpg',
+  profile_image_url: '/Img/profile.webp',
   proof_metrics: [
-    { value: '9+', label: 'Projects Built' },
-    { value: '4+', label: 'Certifications' },
+    { value: '3', label: 'Production Platforms' },
+    { value: 'EN / AR', label: 'RTL & LTR Interfaces' },
     { value: '2026', label: 'CS Graduation' },
   ],
 };
 
 export const fallbackAbout: AboutContentRecord = {
   id: 'default-about',
-  tag: '04 / STORY & APPROACH',
-  title: 'Turning Ideas Into High-Performance Code.',
+  tag: '02 / ENGINEERING APPROACH',
+  title: 'How I Engineer Frontend Systems.',
   paragraph_1:
-    'Hi, I’m Ebrahim Abdelmonem Amer, a Computer Science student at Mansoura University (graduating in 2026) specializing in modern front-end architectures. I build responsive, highly interactive web applications that focus on asset size reductions, client-side speed optimizations, and clean, modular execution.',
+    "I'm Ebrahim Abdelmonem Amer, a Computer Science student at Mansoura University (graduating in 2026) focused on frontend architecture, React, Next.js, and TypeScript.",
   paragraph_2:
-    'My development philosophy centers around writing readable, maintainable TypeScript and React components, minimizing layout shifts, and ensuring maximum responsiveness across viewports. Whether creating complete e-commerce single-page interfaces or modular administrative panels, I focus on delivering seamless UX that elevates the brand.',
+    'In production work for Growfet platforms, my focus stays on readable component boundaries, dual-language RTL/LTR usability, fast initial paint, and zero visual bloat.',
   focus_blocks: [
     {
-      label: '01 / CLEAN CODE',
-      text: 'Structuring atomic React file structures with explicit prop types and isolated concerns.',
+      label: '01 / MODULAR ARCHITECTURE',
+      text: 'Organizing React and Next.js applications by feature with strict TypeScript contracts and explicit Server/Client boundaries.',
     },
     {
-      label: '02 / PERFORMANCE FIRST',
-      text: 'Optimizing page delivery to maintain clean execution and Google Core Web Vitals.',
+      label: '02 / PERFORMANCE & ACCESSIBILITY',
+      text: 'Prioritizing responsive Core Web Vitals, clean RTL/LTR CSS tokens, and WCAG AA accessibility.',
     },
   ],
 };
@@ -60,9 +60,9 @@ export const fallbackSiteSettings: SiteSettingsRecord = {
   location: 'Mansoura, Egypt',
   linkedin_url: 'https://www.linkedin.com/in/ebrahim-amer0/',
   github_url: 'https://github.com/EbrahimAmer207',
-  site_title: 'Ebrahim Amer | Premium Front-End Engineer & React Developer',
+  site_title: 'Ebrahim Amer | Front-End Developer (React, Next.js & TypeScript)',
   meta_description:
-    'Sophisticated, performance-first front-end portfolio of Ebrahim Amer. React.js, Next.js, and TypeScript developer focused on building digital experiences that feel effortless.',
+    'Front-End Developer specializing in React.js, Next.js, TypeScript, modular UI architecture, bilingual RTL/LTR interfaces, and web performance optimization.',
 };
 
 export const fallbackSkills: SkillRecord[] = [
@@ -119,7 +119,7 @@ export const fallbackAITools: AIToolRecord[] = [
     summary: 'Technical problem-solving, code explanations, debugging assistance, and development planning.',
     details:
       'Evaluating architectural trade-offs, accelerating complex API explorations, and structuring implementation approaches before committing production code.',
-    icon_name: 'Sparkles',
+    icon_name: 'Cpu',
     display_order: 2,
     is_visible: true,
   },

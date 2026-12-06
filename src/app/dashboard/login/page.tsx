@@ -1,27 +1,42 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Lock, Mail, ArrowRight, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Lock, Mail, ArrowRight, Eye, EyeOff, Sun, Moon } from 'lucide-react';
+import BrandMark from '@/components/ui/BrandMark';
+import { StatusBanner } from '@/components/dashboard/StatusBanner';
+import { useApp } from '@/context/AppContext';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import styles from '../dashboard.module.css';
 
 export default function LoginPage() {
   const router = useRouter();
+  const { theme, toggleTheme } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(false);
 
   const configured = isSupabaseConfigured();
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const err = params.get('error');
+    if (err === 'unauthorized_account') {
+      setErrorMsg('Your signed-in account does not have administrator permissions.');
+    } else if (err === 'auth_unavailable') {
+      setErrorMsg('Authentication service environment variables are not configured.');
+    }
+  }, []);
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMsg('');
     setLoading(true);
 
-    // Read directly from form elements to support browser autofill
     const form = e.currentTarget;
     const emailInput = form.elements.namedItem('email') as HTMLInputElement | null;
     const passwordInput = form.elements.namedItem('password') as HTMLInputElement | null;
@@ -29,7 +44,7 @@ export default function LoginPage() {
     const targetPassword = passwordInput?.value || password || '';
 
     if (!configured) {
-      setErrorMsg('Authentication service is unavailable. Please configure server authentication environment variables.');
+      setErrorMsg('Authentication service is unavailable. Configure authentication environment variables first.');
       setLoading(false);
       return;
     }
@@ -54,7 +69,6 @@ export default function LoginPage() {
           setErrorMsg(error.message);
         }
       } else if (data.user) {
-        // Server proxy & API guards enforce admin authorization.
         router.push('/dashboard');
         router.refresh();
       }
@@ -68,100 +82,78 @@ export default function LoginPage() {
 
   return (
     <main
+      id="main-content"
+      tabIndex={-1}
       style={{
         position: 'relative',
         zIndex: 10,
         minHeight: '100vh',
         display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '1.5rem',
-        background: 'transparent',
+        padding: '1.25rem',
+        background: 'var(--surface-canvas)',
       }}
     >
+      <div style={{ position: 'absolute', top: '1rem', insetInlineEnd: '1rem' }}>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className={styles.themeBtn}
+          aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+        >
+          {theme === 'dark' ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+        </button>
+      </div>
+
       <div
         className={styles.card}
         style={{
-          maxWidth: '440px',
+          maxWidth: '430px',
           width: '100%',
-          padding: '2.5rem',
-          background: 'rgba(11, 11, 18, 0.92)',
-          backdropFilter: 'blur(24px)',
-          WebkitBackdropFilter: 'blur(24px)',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
-          borderRadius: '16px',
-          boxShadow: '0 24px 64px -12px rgba(0, 0, 0, 0.75), 0 0 35px -5px rgba(0, 212, 255, 0.12)',
-          position: 'relative',
-          zIndex: 11,
+          padding: 'clamp(1.5rem, 4vw, 2.25rem)',
         }}
       >
-        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+        <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
           <div
             style={{
               width: '52px',
               height: '52px',
-              borderRadius: '14px',
-              background: 'rgba(0, 212, 255, 0.12)',
-              border: '1px solid rgba(0, 212, 255, 0.3)',
+              borderRadius: '12px',
+              background: 'var(--surface-subtle)',
+              border: '1px solid var(--border-default)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              margin: '0 auto 1.25rem',
-              color: '#00D4FF',
-              boxShadow: '0 0 20px rgba(0, 212, 255, 0.25)',
+              margin: '0 auto 1.15rem',
             }}
           >
-            <ShieldCheck size={26} />
+            <BrandMark size={28} accentColor="var(--accent-primary)" inkColor="var(--text-primary)" />
           </div>
-          <h1 style={{ fontSize: '1.45rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.4rem', letterSpacing: '-0.02em' }}>
+          <h1 className={styles.pageTitle} style={{ fontSize: '1.35rem', marginBottom: '0.35rem' }}>
             Portfolio CMS Login
           </h1>
-          <p style={{ fontSize: '0.84rem', color: '#94a3b8' }}>
-            Secure administration console for Ebrahim Amer
+          <p className={styles.pageSubtitle} style={{ fontSize: '0.84rem' }}>
+            Sign in with your administrator credentials
           </p>
         </div>
 
         {!configured && (
-          <div
-            style={{
-              padding: '0.75rem 1rem',
-              background: 'rgba(245, 158, 11, 0.1)',
-              border: '1px solid rgba(245, 158, 11, 0.25)',
-              borderRadius: '8px',
-              color: '#fcd34d',
-              fontSize: '0.78rem',
-              marginBottom: '1.5rem',
-              lineHeight: 1.5,
-            }}
-          >
-            <strong>Unavailable:</strong> Authentication service is currently disabled because required environment variables are missing.
-          </div>
+          <StatusBanner
+            type="error"
+            text="Unavailable: Authentication service is disabled because required environment variables are missing."
+          />
         )}
 
-        {errorMsg && (
-          <div
-            style={{
-              padding: '0.75rem 1rem',
-              background: 'rgba(239, 68, 68, 0.12)',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              borderRadius: '8px',
-              color: '#fca5a5',
-              fontSize: '0.78rem',
-              marginBottom: '1.25rem',
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: '0.6rem',
-              lineHeight: 1.45,
-            }}
-          >
-            <AlertCircle size={16} style={{ marginTop: '2px', flexShrink: 0 }} />
-            <span>{errorMsg}</span>
-          </div>
-        )}
+        {errorMsg && <StatusBanner type="error" text={errorMsg} onDismiss={() => setErrorMsg('')} />}
 
         <form onSubmit={handleLogin}>
           <div className={styles.formGroup}>
-            <label htmlFor="email" className={styles.label}>Admin Email</label>
+            <label htmlFor="email" className={styles.label}>
+              Admin Email
+            </label>
             <div style={{ position: 'relative' }}>
               <input
                 id="email"
@@ -172,47 +164,52 @@ export default function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@example.com"
                 className={styles.input}
-                style={{ paddingLeft: '2.5rem' }}
+                style={{ paddingInlineStart: '2.5rem' }}
                 required
               />
-              <Mail
-                size={16}
-                style={{
-                  position: 'absolute',
-                  left: '0.85rem',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  color: '#64748b',
-                }}
-              />
+              <Mail size={16} aria-hidden="true" className={styles.searchIcon} />
             </div>
           </div>
 
-          <div className={styles.formGroup} style={{ marginBottom: '1.75rem' }}>
-            <label htmlFor="password" className={styles.label}>Password</label>
+          <div className={styles.formGroup} style={{ marginBottom: '1.5rem' }}>
+            <label htmlFor="password" className={styles.label}>
+              Password
+            </label>
             <div style={{ position: 'relative' }}>
               <input
                 id="password"
                 name="password"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
+                placeholder="Enter your password"
                 className={styles.input}
-                style={{ paddingLeft: '2.5rem' }}
+                style={{ paddingInlineStart: '2.5rem', paddingInlineEnd: '2.75rem' }}
                 required={configured}
               />
-              <Lock
-                size={16}
+              <Lock size={16} aria-hidden="true" className={styles.searchIcon} />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
                 style={{
                   position: 'absolute',
-                  left: '0.85rem',
+                  insetInlineEnd: '0.35rem',
                   top: '50%',
                   transform: 'translateY(-50%)',
-                  color: '#64748b',
+                  minWidth: '36px',
+                  minHeight: '36px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--text-muted)',
+                  cursor: 'pointer',
+                  borderRadius: '6px',
                 }}
-              />
+              >
+                {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+              </button>
             </div>
           </div>
 
@@ -220,23 +217,25 @@ export default function LoginPage() {
             type="submit"
             disabled={loading || !configured}
             className={`${styles.btn} ${styles.btnPrimary}`}
-            style={{ width: '100%', padding: '0.8rem', fontSize: '0.9rem', fontWeight: 700 }}
+            style={{ width: '100%', minHeight: '44px', fontSize: '0.88rem' }}
           >
-            {loading ? 'Authenticating...' : 'Sign In to Dashboard'}
-            <ArrowRight size={16} />
+            <span>{loading ? 'Authenticating...' : 'Sign In to Dashboard'}</span>
+            <ArrowRight size={16} aria-hidden="true" />
           </button>
         </form>
 
-        <div style={{ marginTop: '1.5rem', textAlign: 'center' }}>
+        <div style={{ marginTop: '1.35rem', textAlign: 'center' }}>
           <Link
             href="/"
             style={{
-              fontSize: '0.78rem',
-              color: '#64748b',
+              fontSize: '0.8rem',
+              color: 'var(--text-secondary)',
               textDecoration: 'none',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.35rem',
+              minHeight: '40px',
+              paddingInline: '0.5rem',
             }}
           >
             <span>&larr; Return to Public Portfolio</span>

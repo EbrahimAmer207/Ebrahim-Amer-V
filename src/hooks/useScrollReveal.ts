@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 interface ScrollRevealOptions {
   threshold?: number;
@@ -8,29 +8,79 @@ interface ScrollRevealOptions {
   once?: boolean;
 }
 
-export function useScrollReveal(options: ScrollRevealOptions = {}) {
-  const { threshold = 0.05, rootMargin = '0px 0px 80px 0px', once = true } = options;
-  const ref = useRef<HTMLDivElement>(null);
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(
+  options: ScrollRevealOptions = {}
+) {
+  const { threshold = 0.04, rootMargin = '0px 0px 48px 0px', once = true } = options;
+  const ref = useRef<T>(null);
   const [isVisible, setIsVisible] = useState(false);
+  const [isMotionReady, setIsMotionReady] = useState(false);
 
-  useEffect(() => {
+  // Progressive enhancement: elements stay completely visible when JS fails/is disabled;
+  // only below-the-fold sections stage into pre-entrance state once hydration succeeds.
+  useIsomorphicLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || typeof window === 'undefined') return;
 
-    const reveal = () => setIsVisible(true);
+    const prefersReducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Reveal immediately if element is already near/above viewport or observer is unavailable
-    const rect = el.getBoundingClientRect();
-    if (rect.top <= window.innerHeight + 120 || typeof IntersectionObserver === 'undefined') {
-      const frame = window.requestAnimationFrame(reveal);
-      return () => window.cancelAnimationFrame(frame);
+    if (prefersReducedMotion || typeof IntersectionObserver === 'undefined') {
+      setIsVisible(true);
+      setIsMotionReady(false);
+      return;
     }
+
+    const rect = el.getBoundingClientRect();
+    if (rect.top <= window.innerHeight + 64) {
+      setIsVisible(true);
+      setIsMotionReady(false);
+      return;
+    }
+
+    setIsMotionReady(true);
+
+    let cleanedUp = false;
+    let rafId: number | null = null;
+
+    const cleanupListeners = () => {
+      if (cleanedUp) return;
+      cleanedUp = true;
+      observer.disconnect();
+      window.removeEventListener('scroll', handleViewportCheck);
+      window.removeEventListener('resize', handleViewportCheck);
+      el.removeEventListener('focusin', handleFocusReveal);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+
+    const triggerReveal = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        setIsVisible(true);
+        if (once) cleanupListeners();
+      });
+    };
+
+    const handleViewportCheck = () => {
+      const currentRect = el.getBoundingClientRect();
+      if (currentRect.top <= window.innerHeight + 64) {
+        triggerReveal();
+      }
+    };
+
+    const handleFocusReveal = () => {
+      triggerReveal();
+    };
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight) {
-          setIsVisible(true);
-          if (once) observer.disconnect();
+        if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight + 64) {
+          triggerReveal();
         } else if (!once) {
           setIsVisible(false);
         }
@@ -39,15 +89,12 @@ export function useScrollReveal(options: ScrollRevealOptions = {}) {
     );
 
     observer.observe(el);
+    window.addEventListener('scroll', handleViewportCheck, { passive: true });
+    window.addEventListener('resize', handleViewportCheck, { passive: true });
+    el.addEventListener('focusin', handleFocusReveal);
 
-    // Safety fallback so sections never remain permanently hidden during fast jump-scrolls
-    const fallbackTimer = window.setTimeout(reveal, 1200);
-
-    return () => {
-      observer.disconnect();
-      window.clearTimeout(fallbackTimer);
-    };
+    return cleanupListeners;
   }, [threshold, rootMargin, once]);
 
-  return { ref, isVisible };
+  return { ref, isVisible, isMotionReady };
 }

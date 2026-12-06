@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
 import { requireAdminUser } from '@/lib/supabase/auth-guard';
 import { fallbackAbout } from '@/lib/supabase/data';
+import { validateAboutPayload } from '@/lib/security/validation';
 import { revalidatePath } from 'next/cache';
 
 export async function GET() {
@@ -23,25 +24,34 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAdminUser();
+  const auth = await requireAdminUser({ write: true });
   if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: auth.status });
 
   try {
-    const body = await req.json();
+    const rawBody = await req.json().catch(() => null);
+    const validation = validateAboutPayload(rawBody);
+    if (!validation.ok) {
+      return NextResponse.json(
+        { message: validation.message, fields: validation.fields },
+        { status: 400 }
+      );
+    }
+
+    const input = validation.data;
 
     if (!isSupabaseServerConfigured()) {
-      return NextResponse.json({ data: body, source: 'preview' });
+      return NextResponse.json({ data: input, source: 'preview' });
     }
 
     const supabase = await createClient();
     const { data: existing } = await supabase.from('about_content').select('id').limit(1).maybeSingle();
 
     const payload = {
-      tag: body.tag,
-      title: body.title,
-      paragraph_1: body.paragraph_1,
-      paragraph_2: body.paragraph_2,
-      focus_blocks: body.focus_blocks,
+      tag: input.tag,
+      title: input.title,
+      paragraph_1: input.paragraph_1,
+      paragraph_2: input.paragraph_2,
+      focus_blocks: input.focus_blocks,
       updated_at: new Date().toISOString(),
     };
 

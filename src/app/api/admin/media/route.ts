@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
 import { requireAdminUser } from '@/lib/supabase/auth-guard';
-import { validateMediaDeletePath, validateMediaUpload } from '@/lib/security/validation';
+import {
+  DIRECT_UPLOAD_THRESHOLD_BYTES,
+  MAX_MEDIA_UPLOAD_BYTES,
+  validateMediaDeletePath,
+  validateMediaUpload,
+} from '@/lib/security/validation';
 
 export async function GET() {
   const auth = await requireAdminUser();
@@ -9,15 +14,15 @@ export async function GET() {
 
   // List existing built-in assets as base media library
   const builtInAssets = [
-    { id: 'm-1', filename: 'profile.jpg', public_url: '/Img/profile.jpg', storage_path: 'local/profile.jpg' },
-    { id: 'm-2', filename: 'image copy.png', public_url: '/Img/image copy.png', storage_path: 'local/growfet.png' },
-    { id: 'm-3', filename: 'image.png', public_url: '/Img/image.png', storage_path: 'local/rashet-etr.png' },
-    { id: 'm-4', filename: 'image copy 2.png', public_url: '/Img/image copy 2.png', storage_path: 'local/growfet-tech.png' },
-    { id: 'm-5', filename: 'luxe-ecommerce.png', public_url: '/Img/luxe-ecommerce.png', storage_path: 'local/luxe.png' },
-    { id: 'm-6', filename: '4.png', public_url: '/Img/4.png', storage_path: 'local/aetheria.png' },
-    { id: 'm-7', filename: 'fake.png', public_url: '/Img/fake.png', storage_path: 'local/apex.png' },
-    { id: 'm-8', filename: 'Dash.png', public_url: '/Img/Dash.png', storage_path: 'local/nexus.png' },
-    { id: 'm-9', filename: 'we.png', public_url: '/Img/we.png', storage_path: 'local/nimbus.png' },
+    { id: 'm-1', filename: 'profile.webp', public_url: '/Img/profile.webp', storage_path: 'local/profile.webp' },
+    { id: 'm-2', filename: 'growfet.webp', public_url: '/Img/growfet.webp', storage_path: 'local/growfet.webp' },
+    { id: 'm-3', filename: 'rashet-etr.webp', public_url: '/Img/rashet-etr.webp', storage_path: 'local/rashet-etr.webp' },
+    { id: 'm-4', filename: 'growtech.webp', public_url: '/Img/growtech.webp', storage_path: 'local/growtech.webp' },
+    { id: 'm-5', filename: 'luxe-ecommerce.webp', public_url: '/Img/luxe-ecommerce.webp', storage_path: 'local/luxe-ecommerce.webp' },
+    { id: 'm-6', filename: 'aetheria-estate.webp', public_url: '/Img/aetheria-estate.webp', storage_path: 'local/aetheria-estate.webp' },
+    { id: 'm-7', filename: 'apex-ecommerce.webp', public_url: '/Img/apex-ecommerce.webp', storage_path: 'local/apex-ecommerce.webp' },
+    { id: 'm-8', filename: 'nexus-dashboard.webp', public_url: '/Img/nexus-dashboard.webp', storage_path: 'local/nexus-dashboard.webp' },
+    { id: 'm-9', filename: 'nimbus-weather.webp', public_url: '/Img/nimbus-weather.webp', storage_path: 'local/nimbus-weather.webp' },
   ];
 
   if (!isSupabaseServerConfigured()) {
@@ -42,7 +47,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAdminUser();
+  const auth = await requireAdminUser({ write: true });
   if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: auth.status });
 
   try {
@@ -53,10 +58,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: 'No file uploaded' }, { status: 400 });
     }
 
-    // Validate size (max 8MB)
-    const MAX_SIZE = 8 * 1024 * 1024;
-    if (file.size > MAX_SIZE) {
+    if (file.size > MAX_MEDIA_UPLOAD_BYTES) {
       return NextResponse.json({ message: 'File size exceeds maximum 8MB limit' }, { status: 400 });
+    }
+
+    if (file.size > DIRECT_UPLOAD_THRESHOLD_BYTES) {
+      return NextResponse.json(
+        {
+          message: 'Files over 4MB must use signed direct upload via /api/admin/media/sign.',
+          useSignedUpload: true,
+        },
+        { status: 413 }
+      );
     }
 
     const arrayBuffer = await file.arrayBuffer();
@@ -138,7 +151,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const auth = await requireAdminUser();
+  const auth = await requireAdminUser({ write: true });
   if (!auth.authorized) return NextResponse.json({ message: auth.message }, { status: auth.status });
 
   try {

@@ -324,7 +324,7 @@ INSERT INTO public.ai_tools (id, name, tag, summary, details, icon_name, display
   'Problem-Solving & Analysis',
   'Technical problem-solving, code explanations, debugging assistance, and development planning.',
   'Evaluating architectural trade-offs, accelerating complex API explorations, and structuring implementation approaches before committing production code.',
-  'Sparkles',
+  'Cpu',
   2,
   true
 ),

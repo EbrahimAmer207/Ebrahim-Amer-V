@@ -1,16 +1,47 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { useApp } from '@/context/AppContext';
-import { Sun, Moon, Command, Sparkles } from 'lucide-react';
-import MobileNavigation from './MobileNavigation';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
+import { usePathname, useRouter } from 'next/navigation';
+import { useApp, resolveSafeFocusTarget } from '@/context/AppContext';
+import { Sun, Moon, Command } from 'lucide-react';
+import BrandMark from '@/components/ui/BrandMark';
 import styles from './Navigation.module.css';
 
+const DynamicMobileNavigation = dynamic(() => import('./MobileNavigation'), {
+  ssr: false,
+});
+
 export default function Navigation() {
-  const { toggleTheme, theme, toggleCommandPalette } = useApp();
+  const {
+    toggleTheme,
+    theme,
+    toggleCommandPalette,
+    isMobileNavOpen,
+    openMobileNav,
+    closeMobileNav,
+    registerMobileTrigger,
+    consumeMobileRestoreFocusFlag,
+  } = useApp();
+  const pathname = usePathname();
+  const router = useRouter();
+  const isHomePage = pathname === '/';
   const [scrolled, setScrolled] = useState(false);
-  const [activeSection, setActiveSection] = useState('home');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState(
+    isHomePage ? 'home' : pathname.startsWith('/projects') ? 'projects' : ''
+  );
+  const mobileTriggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    registerMobileTrigger(mobileTriggerRef.current);
+    return () => registerMobileTrigger(null);
+  }, [registerMobileTrigger]);
+
+  useLayoutEffect(() => {
+    if (!isMobileNavOpen && consumeMobileRestoreFocusFlag()) {
+      resolveSafeFocusTarget(mobileTriggerRef.current)?.focus({ preventScroll: true });
+    }
+  }, [isMobileNavOpen, consumeMobileRestoreFocusFlag]);
 
   useEffect(() => {
     let ticking = false;
@@ -21,8 +52,15 @@ export default function Navigation() {
           const isScrolled = window.scrollY > 30;
           setScrolled((prev) => (prev !== isScrolled ? isScrolled : prev));
 
+          if (!isHomePage) {
+            const routeSection = pathname.startsWith('/projects') ? 'projects' : '';
+            setActiveSection((prev) => (prev !== routeSection ? routeSection : prev));
+            ticking = false;
+            return;
+          }
+
           // Track active section on scroll using exact page section order
-          const sections = ['home', 'projects', 'expertise', 'about', 'experience', 'contact'];
+          const sections = ['home', 'projects', 'approach', 'experience', 'skills', 'contact'];
           const scrollPos = window.scrollY + 250;
 
           for (let i = sections.length - 1; i >= 0; i--) {
@@ -45,30 +83,37 @@ export default function Navigation() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [isHomePage, pathname]);
 
   const scrollTo = (id: string) => {
+    if (!isHomePage) {
+      router.push(id === 'home' ? '/' : `/#${id}`);
+      return;
+    }
     const el = document.getElementById(id);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+      const prefersReduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
     }
   };
 
   const navItems = [
     { id: 'home', label: 'Home' },
-    { id: 'projects', label: 'Projects' },
-    { id: 'expertise', label: 'Expertise' },
-    { id: 'about', label: 'About' },
+    { id: 'projects', label: 'Selected Work' },
+    { id: 'approach', label: 'Approach' },
     { id: 'experience', label: 'Experience' },
+    { id: 'skills', label: 'Expertise' },
     { id: 'contact', label: 'Contact' },
   ];
 
   return (
     <>
-      <nav className={`${styles.nav} ${scrolled ? styles.scrolled : ''}`}>
+      <nav className={`${styles.nav} ${scrolled ? styles.scrolled : ''}`} aria-label="Primary navigation">
         <div className={styles.container}>
           <button type="button" className={styles.logo} onClick={() => scrollTo('home')} aria-label="Ebrahim Amer — Scroll to top">
-            <Sparkles size={16} className={styles.logoIcon} />
+            <BrandMark size={22} className={styles.logoIcon} />
             <span className={styles.logoText}>EBRAHIM AMER</span>
           </button>
 
@@ -79,10 +124,11 @@ export default function Navigation() {
                   type="button"
                   className={`${styles.menuItem} ${activeSection === item.id ? styles.active : ''}`}
                   onClick={() => scrollTo(item.id)}
+                  aria-current={activeSection === item.id ? 'location' : undefined}
                 >
                   {item.label}
                   {activeSection === item.id && (
-                    <span className={styles.indicator} />
+                    <span className={styles.indicator} aria-hidden="true" />
                   )}
                 </button>
               </li>
@@ -97,7 +143,7 @@ export default function Navigation() {
               title="Open Command Palette (Ctrl+K)"
               aria-label="Open Command Palette"
             >
-              <Command size={14} />
+              <Command size={14} aria-hidden="true" />
               <span>K</span>
             </button>
 
@@ -108,22 +154,23 @@ export default function Navigation() {
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
-              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+              {theme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
             </button>
 
             {/* Custom Mobile Menu Trigger */}
             <button
+              ref={mobileTriggerRef}
               type="button"
               className={styles.mobileTriggerBtn}
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              title={mobileMenuOpen ? "Close Navigation Menu" : "Open Navigation Menu"}
-              aria-expanded={mobileMenuOpen}
-              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              onClick={() => (isMobileNavOpen ? closeMobileNav({ restoreFocus: true }) : openMobileNav())}
+              title={isMobileNavOpen ? "Close Navigation Menu" : "Open Navigation Menu"}
+              aria-expanded={isMobileNavOpen}
+              aria-label={isMobileNavOpen ? "Close menu" : "Open menu"}
             >
-              <span className={styles.triggerLabel}>{mobileMenuOpen ? 'CLOSE' : 'MENU'}</span>
-              <span className={styles.triggerIconWrap}>
-                <span className={`${styles.triggerBar} ${mobileMenuOpen ? styles.barTopOpen : ''}`} />
-                <span className={`${styles.triggerBar} ${mobileMenuOpen ? styles.barBottomOpen : ''}`} />
+              <span className={styles.triggerLabel}>{isMobileNavOpen ? 'CLOSE' : 'MENU'}</span>
+              <span className={styles.triggerIconWrap} aria-hidden="true">
+                <span className={`${styles.triggerBar} ${isMobileNavOpen ? styles.barTopOpen : ''}`} />
+                <span className={`${styles.triggerBar} ${isMobileNavOpen ? styles.barBottomOpen : ''}`} />
               </span>
             </button>
           </div>
@@ -131,13 +178,15 @@ export default function Navigation() {
       </nav>
 
       {/* Redesigned Fullscreen Editorial Mobile Navigation Overlay */}
-      <MobileNavigation
-        isOpen={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
-        activeSection={activeSection}
-        onSelectSection={scrollTo}
-        navItems={navItems}
-      />
+      {isMobileNavOpen && (
+        <DynamicMobileNavigation
+          isOpen={isMobileNavOpen}
+          onClose={closeMobileNav}
+          activeSection={activeSection}
+          onSelectSection={scrollTo}
+          navItems={navItems}
+        />
+      )}
     </>
   );
 }
