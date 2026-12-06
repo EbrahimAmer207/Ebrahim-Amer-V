@@ -7,13 +7,12 @@ import {
   Check,
   CheckCircle2,
   Copy,
-  GitBranch,
-  Mail,
   MapPin,
   Phone,
   Send,
 } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { GitHubIcon, LinkedInIcon, MailDirectIcon } from '../ui/BrandIcons';
 import ScrollReveal from '@/components/motion/ScrollReveal';
 import { isSafePublicUrl } from '@/lib/security/validation';
 import {
@@ -26,24 +25,6 @@ import {
 } from '@/lib/cms/contact';
 import type { SiteSettingsRecord } from '@/lib/supabase/types';
 import styles from './Contact.module.css';
-
-const LinkedinIcon = () => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-    <rect width="4" height="12" x="2" y="9" />
-    <circle cx="4" cy="4" r="2" />
-  </svg>
-);
 
 interface ContactProps {
   settings?: SiteSettingsRecord;
@@ -212,7 +193,7 @@ export default function Contact({ settings }: ContactProps = {}) {
               <div className={styles.contactCard}>
                 <div className={styles.cardLeft}>
                   <span className={styles.iconBox}>
-                    <Mail size={17} aria-hidden="true" />
+                    <MailDirectIcon size={17} />
                   </span>
                   <div className={styles.cardInfo}>
                     <span className={styles.cardLabel}>DIRECT EMAIL</span>
@@ -271,7 +252,7 @@ export default function Contact({ settings }: ContactProps = {}) {
                 rel="noopener noreferrer"
                 className={styles.socialLink}
               >
-                <GitBranch size={16} aria-hidden="true" />
+                <GitHubIcon size={16} />
                 <span>GitHub</span>
                 <ArrowUpRight size={14} className={styles.externalCue} aria-hidden="true" />
               </a>
@@ -281,7 +262,7 @@ export default function Contact({ settings }: ContactProps = {}) {
                 rel="noopener noreferrer"
                 className={styles.socialLink}
               >
-                <LinkedinIcon />
+                <LinkedInIcon size={16} />
                 <span>LinkedIn</span>
                 <ArrowUpRight size={14} className={styles.externalCue} aria-hidden="true" />
               </a>

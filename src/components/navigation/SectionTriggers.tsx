@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   queueSectionScroll,
   scrollToSectionCleanly,
@@ -24,6 +25,40 @@ export function SectionScrollButton({
     <button
       type="button"
       onClick={() => scrollToSectionCleanly(targetId)}
+      className={className}
+      aria-label={ariaLabel}
+    >
+      {children}
+    </button>
+  );
+}
+
+/**
+ * Route-aware section trigger: smoothly scrolls on "/" or routes cleanly to "/"
+ * and scrolls without appending "#" to any URL.
+ */
+export function SectionNavTrigger({
+  targetId,
+  className,
+  ariaLabel,
+  children,
+}: SectionScrollButtonProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+
+  const handleClick = () => {
+    if (pathname === '/') {
+      scrollToSectionCleanly(targetId);
+      return;
+    }
+    queueSectionScroll(targetId);
+    router.push('/');
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleClick}
       className={className}
       aria-label={ariaLabel}
     >

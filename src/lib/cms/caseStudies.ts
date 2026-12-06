@@ -67,7 +67,7 @@ export interface ImageDimensions {
 const BUNDLED_ASSET_DIMENSIONS: Record<string, { width: number; height: number }> = {
   '/Img/growfet.webp': { width: 1902, height: 870 },
   '/Img/rashet-etr.webp': { width: 1903, height: 867 },
-  '/Img/growtech.webp': { width: 1904, height: 872 },
+  '/Img/growtech-hero.webp': { width: 1600, height: 758 },
   '/Img/ramz-elshrq.webp': { width: 1600, height: 837 },
   '/Img/luxe-ecommerce.webp': { width: 1908, height: 866 },
   '/Img/aetheria-estate.webp': { width: 1920, height: 880 },
@@ -81,7 +81,7 @@ const BUNDLED_ASSET_DIMENSIONS: Record<string, { width: number; height: number }
 const DEFAULT_PROJECT_IMAGES: Record<string, ImageDimensions> = {
   growfet: { src: '/Img/growfet.webp', width: 1902, height: 870, hasKnownDimensions: true },
   'rashet-etr': { src: '/Img/rashet-etr.webp', width: 1903, height: 867, hasKnownDimensions: true },
-  'growfet-tech': { src: '/Img/growtech.webp', width: 1904, height: 872, hasKnownDimensions: true },
+  'growfet-tech': { src: '/Img/growtech-hero.webp', width: 1600, height: 758, hasKnownDimensions: true },
   'ramz-elshrq': { src: '/Img/ramz-elshrq.webp', width: 1600, height: 837, hasKnownDimensions: true },
   'luxe-ecommerce': { src: '/Img/luxe-ecommerce.webp', width: 1908, height: 866, hasKnownDimensions: true },
   'aetheria-estate': { src: '/Img/aetheria-estate.webp', width: 1920, height: 880, hasKnownDimensions: true },
@@ -448,8 +448,8 @@ const PRIMARY_PROFILES: Record<PrimaryCaseStudySlug, CaseStudyPresentation> = {
     ],
     screenshots: [
       {
-        src: '/Img/growtech.webp',
-        caption: 'Growtech digital services homepage featuring brand canvas, Arabic services copy, and direct lead trigger.',
+        src: '/Img/growtech-hero.webp',
+        caption: 'Growtech digital services homepage featuring geometric dotted brand canvas and Arabic hero messaging.',
       },
     ],
     nextCaseStudy: {

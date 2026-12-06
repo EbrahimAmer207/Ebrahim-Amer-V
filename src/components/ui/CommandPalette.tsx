@@ -4,17 +4,9 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useApp, resolveSafeFocusTarget } from '@/context/AppContext';
 import { queueSectionScroll, scrollToSectionCleanly as scrollClean } from '@/lib/navigation/sectionScroll';
-import { Search, Compass, Terminal, FileText, Mail, GitBranch, Sun, Moon, ArrowRight } from 'lucide-react';
+import { Search, Compass, Terminal, FileText, Sun, Moon, ArrowRight } from 'lucide-react';
+import { GitHubIcon, LinkedInIcon, MailDirectIcon } from '@/components/ui/BrandIcons';
 import styles from './CommandPalette.module.css';
-
-// Inline LinkedIn icon
-const LinkedinIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-    <rect width="4" height="12" x="2" y="9" />
-    <circle cx="4" cy="4" r="2" />
-  </svg>
-);
 
 interface CommandItem {
   id: string;
@@ -250,7 +242,7 @@ export default function CommandPalette() {
       id: 'action-email',
       title: 'Send Email (Direct Contact)',
       category: 'Actions',
-      icon: <Mail size={18} />,
+      icon: <MailDirectIcon size={18} />,
       action: () => {
         window.location.assign('mailto:himaamer937@gmail.com');
         setIsCommandPaletteOpen(false);
@@ -260,14 +252,14 @@ export default function CommandPalette() {
       id: 'social-github',
       title: 'View GitHub Repositories',
       category: 'Socials',
-      icon: <GitBranch size={18} />,
+      icon: <GitHubIcon size={18} />,
       action: () => openLink('https://github.com/EbrahimAmer207'),
     },
     {
       id: 'social-linkedin',
       title: 'Connect on LinkedIn',
       category: 'Socials',
-      icon: <LinkedinIcon />,
+      icon: <LinkedInIcon size={18} />,
       action: () => openLink('https://www.linkedin.com/in/ebrahim-amer0/'),
     },
   ];

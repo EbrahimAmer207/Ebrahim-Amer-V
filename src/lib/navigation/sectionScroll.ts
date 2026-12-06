@@ -63,7 +63,9 @@ export function scrollToSectionCleanly(id: string, focusTarget = false): void {
   const el = document.getElementById(id);
   if (!el) return;
 
-  el.scrollIntoView({ behavior, block: 'start' });
+  const navOffset = id === 'main-content' ? 0 : 76;
+  const targetTop = Math.max(0, el.getBoundingClientRect().top + window.scrollY - navOffset);
+  window.scrollTo({ top: targetTop, behavior });
   if (focusTarget) {
     el.focus({ preventScroll: true });
   }
